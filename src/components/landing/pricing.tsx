@@ -31,7 +31,7 @@ export function Pricing() {
       <div
         className={`${container} grid items-center gap-12 lg:grid-cols-2 lg:gap-20`}
       >
-        <SectionHeading title="One credit reads one file.">
+        <SectionHeading scene="pricing" title="One credit reads one file.">
           Your first {FREE_CREDITS} credits are free. After that, $1 buys{" "}
           {CREDITS_PER_DOLLAR} more. There is no subscription, and asking
           questions doesn’t use credits.

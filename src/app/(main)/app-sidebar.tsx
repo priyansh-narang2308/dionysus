@@ -27,6 +27,7 @@ import {
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import useProject from "@/hooks/use-project"
+import { LogoMark } from "@/components/logo"
 import { cn } from "@/lib/utils"
 import {
     BotIcon,
@@ -37,7 +38,6 @@ import {
     Presentation,
     Trash2,
 } from "lucide-react"
-import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { api } from "@/trpc/react"
@@ -125,13 +125,7 @@ const AppSidebar = () => {
                             "flex items-center cursor-pointer hover:opacity-80 transition-opacity",
                             open ? "gap-3" : "justify-center"
                         )}>
-                            <Image
-                                src="/logo.png"
-                                height={40}
-                                width={40}
-                                alt="logo"
-                                className="rounded-lg shadow-sm shrink-0"
-                            />
+                            <LogoMark className="size-9 shrink-0" />
 
                             {open && (
                                 <h1 className="text-xl font-semibold tracking-tight text-primary/90">

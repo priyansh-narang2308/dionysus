@@ -40,13 +40,16 @@ export function SectionHeading({
   title,
   children,
   className,
+  scene,
 }: {
   title: React.ReactNode;
   children?: React.ReactNode;
   className?: string;
+  /** The pose the 3D scene takes while this heading is on screen. */
+  scene?: string;
 }) {
   return (
-    <div className={cn("max-w-2xl", className)}>
+    <div data-scene={scene} className={cn("max-w-2xl", className)}>
       <h2 className="font-display text-[clamp(2.25rem,4.6vw,3.75rem)] leading-[1.02] font-light tracking-[-0.03em] text-balance">
         {title}
       </h2>

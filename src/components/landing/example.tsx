@@ -126,7 +126,10 @@ export function ExampleSection() {
       className="scroll-mt-18 overflow-x-clip py-24 outline-none md:py-32"
     >
       <div className={container}>
-        <SectionHeading title="Ask a question. See the code behind the answer.">
+        <SectionHeading
+          scene="example"
+          title="Ask a question. See the code behind the answer."
+        >
           Here is Dionysus explained through its own repository. Pick a
           question, then open the files that support it.
         </SectionHeading>

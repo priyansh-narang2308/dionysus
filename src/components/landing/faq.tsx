@@ -53,6 +53,7 @@ export function Faq() {
   return (
     <section
       id="faq"
+      data-scene="faq"
       className="border-mist/12 scroll-mt-18 overflow-x-clip border-t py-24 outline-none md:py-32"
     >
       <div

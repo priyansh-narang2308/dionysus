@@ -8,18 +8,7 @@ const sources = ["Source files", "Commits", "Meeting recordings"];
 
 export function Hero() {
   return (
-    <section className="relative isolate overflow-clip">
-      <FibreArc className="absolute inset-0 -z-20 block size-full" />
-      {/* Keeps the copy readable where the fibres pass behind it. */}
-      <div
-        aria-hidden
-        className="from-ink/80 via-ink/85 to-ink/60 lg:from-ink/95 lg:via-ink/80 absolute inset-0 -z-10 bg-linear-to-b lg:bg-linear-to-r lg:via-38% lg:to-transparent lg:to-64%"
-      />
-      <div
-        aria-hidden
-        className="to-ink absolute inset-x-0 bottom-0 -z-10 h-40 bg-linear-to-b from-transparent"
-      />
-
+    <section data-scene="hero" className="overflow-clip">
       <HeroDepth
         className={cn(
           container,
@@ -65,5 +54,23 @@ export function Hero() {
         </div>
       </HeroDepth>
     </section>
+  );
+}
+
+/** Sits behind the 3D scene, which floats between it and the copy. */
+export function HeroBackdrop() {
+  return (
+    <div className="absolute inset-x-0 top-0 -z-20 h-svh overflow-clip">
+      <FibreArc className="absolute inset-0 block size-full" />
+      {/* Keeps the copy readable where the fibres pass behind it. */}
+      <div
+        aria-hidden
+        className="from-ink/80 via-ink/85 to-ink/60 lg:from-ink/95 lg:via-ink/80 absolute inset-0 bg-linear-to-b lg:bg-linear-to-r lg:via-38% lg:to-transparent lg:to-64%"
+      />
+      <div
+        aria-hidden
+        className="to-ink absolute inset-x-0 bottom-0 h-40 bg-linear-to-b from-transparent"
+      />
+    </div>
   );
 }

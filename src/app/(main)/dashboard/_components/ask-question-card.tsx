@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
 import useProject from "@/hooks/use-project"
-import Image from "next/image"
+import { LogoMark } from "@/components/logo"
 import { useState } from "react"
 import { askQuestion } from "./actions"
 import { readStreamableValue } from "@ai-sdk/rsc"
@@ -63,7 +63,8 @@ const AskQuestionCard = () => {
                         <div className="flex items-center gap-2">
 
                             <DialogTitle>
-                                <Image src={"/logo.png"} alt="logo" width={40} height={40} />
+                                <LogoMark className="size-9" />
+                                <span className="sr-only">Answer</span>
                             </DialogTitle>
 
                             <Button

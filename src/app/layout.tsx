@@ -3,7 +3,6 @@ import "@/styles/globals.css";
 import { type Metadata } from "next";
 import { Poppins } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
-import { dark } from "@clerk/themes";
 
 import { TRPCReactProvider } from "@/trpc/react";
 import { Toaster } from "@/components/ui/sonner";
@@ -11,9 +10,6 @@ import { Toaster } from "@/components/ui/sonner";
 export const metadata: Metadata = {
   title: "Dionysus",
   description: "Github Analyzer",
-  icons: {
-    icon: "/logo.png",
-  },
 };
 
 const poppins = Poppins({
@@ -25,16 +21,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <ClerkProvider
-      appearance={{
-        theme: dark,
-        variables: {
-          colorBackground: "#0a0a0a",
-          colorInput: "#111111",
-          colorInputForeground: "#ffffff",
-        },
-      }}
-    >
+    <ClerkProvider>
       <html lang="en" className={`${poppins.className}`}>
         <body suppressHydrationWarning>
           <TRPCReactProvider>{children}</TRPCReactProvider>

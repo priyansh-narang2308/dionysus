@@ -23,7 +23,10 @@ export function HowItWorks() {
       className="border-mist/12 scroll-mt-18 overflow-x-clip border-t py-24 outline-none md:py-32"
     >
       <div className={container}>
-        <SectionHeading title="From link to first answer in three steps." />
+        <SectionHeading
+          scene="steps"
+          title="From link to first answer in three steps."
+        />
         <ol className="mt-14 grid gap-12 md:grid-cols-3 md:gap-10">
           {steps.map((step, i) => (
             <li key={step.title}>

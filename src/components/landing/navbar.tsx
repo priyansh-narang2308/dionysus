@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
 import { Menu, X } from "lucide-react";
+import { LogoMark } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { container, pill, pillPrimary } from "./primitives";
 
@@ -62,7 +62,7 @@ export function Navbar() {
           href="/"
           className="focus-visible:ring-fibre flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2"
         >
-          <Image src="/logo.png" width={28} height={24} alt="" priority />
+          <LogoMark className="size-7" />
           <span className="text-[19px] font-semibold tracking-[-0.02em]">
             Dionysus
           </span>

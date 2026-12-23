@@ -66,7 +66,10 @@ export function Features() {
       className="scroll-mt-18 overflow-x-clip py-24 outline-none md:py-32"
     >
       <div className={container}>
-        <SectionHeading title="Keep up with the code, and the talk around it." />
+        <SectionHeading
+          scene="features"
+          title="Keep up with the code, and the talk around it."
+        />
 
         <div className="mt-16 grid items-center gap-10 lg:grid-cols-[5fr_7fr] lg:gap-20">
           <div>

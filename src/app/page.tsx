@@ -4,7 +4,8 @@ import { ExampleSection } from "@/components/landing/example";
 import { Faq } from "@/components/landing/faq";
 import { Features } from "@/components/landing/features";
 import { ClosingCta, Footer } from "@/components/landing/footer";
-import { Hero } from "@/components/landing/hero";
+import { Hero, HeroBackdrop } from "@/components/landing/hero";
+import { FloatingScene } from "@/components/landing/floating-scene";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { Navbar } from "@/components/landing/navbar";
 import { Pricing } from "@/components/landing/pricing";
@@ -32,10 +33,12 @@ export default function HomePage() {
         newsreader.variable,
         hanken.variable,
         geistMono.variable,
-        "bg-ink font-grotesk text-mist min-h-screen antialiased scheme-dark",
+        "bg-ink font-grotesk text-mist relative isolate min-h-screen antialiased scheme-dark",
       )}
     >
       <SmoothScroll />
+      <HeroBackdrop />
+      <FloatingScene />
       <Navbar />
       <main>
         <Hero />

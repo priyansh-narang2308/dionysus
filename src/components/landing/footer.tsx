@@ -1,12 +1,15 @@
-import Image from "next/image";
 import { ArrowRight } from "lucide-react";
+import { LogoMark } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { ScrollTilt } from "./scroll-tilt";
 import { REPO_URL, StartLink, container } from "./primitives";
 
 export function ClosingCta() {
   return (
-    <section className="relative isolate overflow-clip py-28 md:py-40">
+    <section
+      data-scene="closing"
+      className="relative isolate flex min-h-svh flex-col justify-end overflow-clip pt-[50svh] pb-28 md:pb-32"
+    >
       <div
         aria-hidden
         className="absolute inset-0 -z-10 bg-[radial-gradient(60%_90%_at_50%_115%,rgb(27_79_216/0.55),transparent)]"
@@ -44,7 +47,7 @@ export function Footer() {
         )}
       >
         <div className="flex items-center gap-2.5">
-          <Image src="/logo.png" width={24} height={20} alt="" />
+          <LogoMark className="size-6" />
           <span className="font-semibold tracking-[-0.02em]">Dionysus</span>
         </div>
         <ul className="flex gap-7">
