@@ -1,0 +1,116 @@
+/* At rest the drawing is complete, so reduced motion simply leaves it still. */
+@media (prefers-reduced-motion: no-preference) {
+  .window {
+    animation: float 6s ease-in-out infinite alternate;
+  }
+  .line {
+    stroke-dasharray: 1 1;
+    animation: write 10s ease-out infinite backwards;
+  }
+  .caret {
+    animation: caret 1s steps(1) infinite;
+  }
+  .body {
+    animation: breathe 2.6s ease-in-out infinite alternate;
+  }
+  .head {
+    transform-origin: 186px 204px;
+    animation: nod 3.4s ease-in-out infinite alternate;
+  }
+  .eyes {
+    transform-origin: 206px 153px;
+    animation: blink 4.5s infinite;
+  }
+  .arm {
+    transform-origin: 190px 292px;
+    animation: type 0.32s ease-in-out infinite alternate;
+  }
+  .leaf {
+    animation: sway 4s ease-in-out infinite alternate;
+  }
+  .steam path {
+    animation: steam 3s ease-in-out infinite;
+  }
+  .steam path + path {
+    animation-delay: -1.5s;
+  }
+}
+
+@keyframes float {
+  to {
+    transform: translateY(8px);
+  }
+}
+@keyframes write {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+  6%,
+  90% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  94%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes breathe {
+  to {
+    transform: translateY(-2px);
+  }
+}
+@keyframes nod {
+  from {
+    transform: rotate(-1.5deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes type {
+  to {
+    transform: rotate(-2.2deg);
+  }
+}
+@keyframes sway {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+@keyframes steam {
+  0% {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
