@@ -1,12 +1,8 @@
 "use client";
 
 import { useRef } from "react";
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-} from "motion/react";
+import { motion, useScroll, useTransform } from "motion/react";
+import { cn } from "@/lib/utils";
 
 type TiltProps = {
   children: React.ReactNode;
@@ -28,7 +24,6 @@ export function ScrollTilt({
   delay = 0,
 }: TiltProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const still = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "start 0.4"],
@@ -44,8 +39,8 @@ export function ScrollTilt({
   return (
     <motion.div
       ref={ref}
-      className={className}
-      style={still ? undefined : { transform, opacity }}
+      className={cn("scroll-3d", className)}
+      style={{ transform, opacity }}
     >
       {children}
     </motion.div>
@@ -61,7 +56,6 @@ export function HeroDepth({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const still = useReducedMotion();
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start start", "end start"],
@@ -76,10 +70,8 @@ export function HeroDepth({
   return (
     <motion.div
       ref={ref}
-      className={className}
-      style={
-        still ? undefined : { transform, opacity, transformOrigin: "50% 100%" }
-      }
+      className={cn("scroll-3d", className)}
+      style={{ transform, opacity, transformOrigin: "50% 100%" }}
     >
       {children}
     </motion.div>

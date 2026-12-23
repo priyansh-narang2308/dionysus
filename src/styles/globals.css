@@ -150,6 +150,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Beats the inline styles, which the server sends before it knows this setting. */
+  .scroll-3d {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
   @keyframes rise {
     from {
       opacity: 0;
