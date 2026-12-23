@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" width="1000" height="520" role="img" aria-labelledby="title desc"><title id="title">How a question is answered</title><desc id="desc">Retrieve the closest files, add them to the prompt, then generate an answer.</desc><style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#18181b;font-size:14px}
+.h{font-size:16px;font-weight:600}.t{font-size:15px;font-weight:600}.m{fill:#52525b;font-size:13.5px}.w{fill:#fff;font-size:14px;font-weight:700}
+.c{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.card{fill:#fff;stroke:#dcdce1}.ln{fill:none;stroke:#3f3f46;stroke-width:2;marker-end:url(#k)}.g{fill:none;stroke:#8b8b95;stroke-width:1.5;marker-end:url(#q)}.ax{stroke:#c4c4cc;stroke-width:1.5}
+.fb{fill:#eff6ff;stroke:#bfdbfe}.eb{fill:#fff;stroke:#bfdbfe}.sb{fill:#1d4ed8}.ab{fill:#1d4ed8;font-weight:600}
+.ft{fill:#ecfdf8;stroke:#99e6d6}.et{fill:#fff;stroke:#99e6d6}.st{fill:#0f766e}.at{fill:#0f766e;font-weight:600}
+.fo{fill:#fff4ec;stroke:#fdc9a4}.eo{fill:#fff;stroke:#fdc9a4}.so{fill:#c2410c}.ao{fill:#c2410c;font-weight:600}
+.fv{fill:#f5f1ff;stroke:#d5c8fd}.ev{fill:#fff;stroke:#d5c8fd}.sv{fill:#6d28d9}.av{fill:#6d28d9;font-weight:600}
+.fy{fill:#fefae6;stroke:#f2dc83}.ey{fill:#fff;stroke:#f2dc83}.sy{fill:#8a6100}.ay{fill:#8a6100;font-weight:600}
+</style><defs><marker id="k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="q" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#8b8b95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="u" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><rect width="1000" height="520" rx="16" fill="#fff"/>
+<rect x="24" y="24" width="372" height="472" rx="12" class="card"/>
+<circle cx="52" cy="54" r="13" class="so"/>
+<text x="52" y="59" class="w" text-anchor="middle">1</text>
+<text x="74" y="59" class="h">Retrieve</text>
+<text x="40" y="90" class="m">Find the files that matter</text>
+<rect x="424" y="24" width="262" height="472" rx="12" class="card"/>
+<circle cx="452" cy="54" r="13" class="st"/>
+<text x="452" y="59" class="w" text-anchor="middle">2</text>
+<text x="474" y="59" class="h">Augment</text>
+<text x="440" y="90" class="m">Add them to the prompt</text>
+<rect x="714" y="24" width="262" height="472" rx="12" class="card"/>
+<circle cx="742" cy="54" r="13" class="sv"/>
+<text x="742" y="59" class="w" text-anchor="middle">3</text>
+<text x="764" y="59" class="h">Generate</text>
+<text x="730" y="90" class="m">Write the answer</text>
+<path d="M399 250H421" class="ln" />
+<path d="M689 250H711" class="ln" />
+<rect x="40" y="108" width="340" height="40" rx="8" class="fb"/>
+<text x="210" y="133" class="ab" text-anchor="middle">“Where is sign-in handled?”</text>
+<path d="M190 151V175" class="g" />
+<text x="204" y="169" class="m">turned into 768 numbers</text>
+<path d="M84 186V404H372" fill="none" class="ax"/>
+<path d="M84 404L196 214" class="g" style="stroke:#c2410c"/>
+<text x="146" y="204" class="c ao">login.tsx</text>
+<path d="M84 404L256 262" class="g" style="stroke:#c2410c"/>
+<text x="264" y="266" class="c ao">middleware.ts</text>
+<path d="M84 404L316 338" class="g" />
+<text x="290" y="328" class="c">styles.css</text>
+<path d="M84 404L322 384" class="g" />
+<text x="300" y="374" class="c">README.md</text>
+<path d="M84 404L250 218" fill="none" stroke="#1d4ed8" stroke-width="2.5" marker-end="url(#u)"/>
+<text x="258" y="217" class="ab">question</text>
+<text x="40" y="438" class="m">The closer the arrows, the closer the meaning.</text>
+<text x="40" y="458" class="m">The 10 best matches above 0.3 cosine similarity</text>
+<text x="40" y="478" class="m">are used.</text>
+<rect x="440" y="108" width="230" height="84" rx="8" class="ft"/>
+<text x="454" y="134" class="t at">Instructions</text>
+<text x="454" y="156" class="m">Explain it to a new intern,</text>
+<text x="454" y="175" class="m">using only the files below.</text>
+<rect x="440" y="204" width="230" height="196" rx="8" class="fo"/>
+<text x="454" y="230" class="t ao">Context</text>
+<text x="454" y="252" class="m">Code and summary of</text>
+<text x="454" y="271" class="m">up to 10 files</text>
+<rect x="440" y="412" width="230" height="66" rx="8" class="fb"/>
+<text x="454" y="438" class="t ab">Question</text>
+<text x="454" y="460" class="m">“Where is sign-in handled?”</text>
+<rect x="454" y="282" width="202" height="28" rx="6" class="eo"/>
+<text x="466" y="301" class="c">login.tsx</text>
+<rect x="454" y="318" width="202" height="28" rx="6" class="eo"/>
+<text x="466" y="337" class="c">middleware.ts</text>
+<rect x="454" y="354" width="202" height="28" rx="6" class="eo"/>
+<text x="466" y="373" class="c">auth.ts</text>
+<rect x="730" y="108" width="230" height="56" rx="8" class="fv"/>
+<text x="845" y="132" class="t av" text-anchor="middle">Google Gemini</text>
+<text x="845" y="152" class="m" text-anchor="middle">lighter model as backup</text>
+<path d="M845 167V193" class="g" />
+<rect x="730" y="198" width="230" height="162" rx="8" class="fb"/>
+<text x="746" y="225" class="t ab">Answer</text>
+<text x="746" y="250" class="m">Sign-in starts in login.tsx.</text>
+<text x="746" y="271" class="m">The middleware then checks</text>
+<text x="746" y="292" class="m">every request before it</text>
+<text x="746" y="313" class="m">reaches a page…</text>
+<text x="746" y="345" class="ab">Streamed as it is written</text>
+<rect x="730" y="374" width="230" height="104" rx="8" class="fo"/>
+<text x="746" y="401" class="t ao">Source files</text>
+<text x="746" y="426" class="m">Shown beside the answer,</text>
+<text x="746" y="446" class="m">so it can be checked</text>
+<text x="746" y="466" class="m">and saved for the team.</text>
+</svg>

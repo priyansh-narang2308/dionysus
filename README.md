@@ -1,103 +1,140 @@
+<div align="center">
+
+<img src="src/app/icon.svg" alt="Dionysus logo" width="72" height="72">
+
 # Dionysus
 
-Dionysus is an AI-powered codebase intelligence platform designed to help developers understand, search, and maintain their repositories with ease. By combining semantic search, meeting transcription, and automated commit analysis, Dionysus transforms your source code into a conversational and actionable knowledge base.
+**Ask questions about any GitHub repository and get answers that point to the code.**
 
-## Architecture & Workflow
+[Live demo](https://diony-sus.vercel.app/) · [Architecture](#architecture) · [How it works](#how-it-works) · [Getting started](#getting-started)
 
-Dionysus follows a sophisticated pipeline to ingest and understand your codebase:
+</div>
 
-### 1. Repository Ingestion
-The system uses LangChain to load and parse files from your GitHub repository. Each file is treated as a "document" with its source and content preserved.
+---
 
-![Step 1: Ingestion](./diagrams/step1.png)
+Dionysus reads a GitHub repository, explains every file in it, and lets your team ask about the code in plain English. It also summarises commits and turns meeting recordings into short, timed chapters.
 
-### 2. AI Summarization
-Each component of your codebase is analyzed by the Gemini API. We generate intelligent summaries for every file to capture its purpose and logic.
+## Features
 
-![Step 2: Summarization](./diagrams/step2.png)
+| Feature | What you get |
+| --- | --- |
+| **Ask your code** | A streamed answer, with the source files it came from shown beside it |
+| **Saved answers** | A shared Q&A page, so nobody has to ask the same thing twice |
+| **Commit summaries** | A short explanation of what changed in each of the latest 100 commits |
+| **Meeting chapters** | A headline, a summary and start and end times for every topic discussed |
+| **Team projects** | An invite link that gives teammates access to the same project |
+| **Credits** | 150 free to start, then 50 credits per US dollar through Stripe |
 
-### 3. Vector Embeddings
-The generated summaries are converted into 768-dimensional vector embeddings and stored in a PostgreSQL database with the pgvector extension, enabling high-performance semantic search.
+## Architecture
 
-![Step 3: Embedding](./diagrams/step3.png)
+![Dionysus architecture: the browser talks to a Next.js server, which uses PostgreSQL and six outside services](docs/images/architecture.svg)
 
-### 4. Contextual Analysis
-When you ask a question, Dionysus retrieves the most relevant code contexts and uses LLMs to provide grounded, accurate answers.
+The colours mean the same thing in every diagram: **blue** is what you see, **teal** is the server, **orange** is the database, **purple** is the AI, and **yellow** is any other outside service.
 
-![Step 4: Analysis](./diagrams/step4.png)
+## How it works
 
-## Core Features
+### 1. Indexing a repository
 
-- **Semantic Code Search**: Search your entire codebase using natural language. Dionysus uses vector embeddings to understand the intent behind your queries and provides direct file references.
-- **AI Meeting Insights**: Upload technical meetings or discussions to automatically generate transcripts, summaries, and actionable issues. Extract key decisions and technical debt directly from your conversations.
-- **Smart Commit Summaries**: Stay informed on every change. Dionysus automatically analyzes new commits and generates concise AI summaries, making it easy to track development progress.
-- **Context-Aware Q&A**: Ask complex questions about project logic, architecture, or specific implementations. Get accurate answers grounded in your own source code.
-- **Credit-Based Indexing**: Efficient project management with a fair credit system based on the size of your repository, ensuring resources are allocated effectively.
+When you create a project, every text file is summarised, and each summary is turned into a list of 768 numbers (an embedding) that captures its meaning. This is what makes the code searchable by meaning and not only by exact words.
 
-## Technology Stack
+![Indexing in five steps: check credits, load files, summarise, embed and save](docs/images/indexing.svg)
 
-- **Framework**: Next.js 15+ (App Router)
-- **Language**: TypeScript
-- **Authentication**: Clerk
-- **Backend API**: tRPC
-- **Database**: PostgreSQL with Prisma ORM
-- **AI/ML**: Google Gemini AI (Embeddings & Content Generation)
-- **Transcription**: AssemblyAI
-- **Billing**: Stripe
-- **File Storage**: UploadThing
-- **Styling**: Tailwind CSS & Motion for animations
+### 2. Answering a question
 
-## Getting Started
+This is retrieval-augmented generation (RAG). The question is turned into numbers in the same way, the closest files are found, and Gemini answers using those files.
 
-### Prerequisites
+![Answering in three steps: retrieve the closest files, add them to the prompt, generate the answer](docs/images/asking.svg)
 
-- Node.js (v18 or higher)
-- Bun or NPM
-- PostgreSQL database (supporting pgvector)
+### 3. Meetings and commits
 
-### Installation
+You can keep using the app while these run. The page updates as results come in.
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/priyansh-narang2308/dionysus.git
-   cd dionysus
-   ```
+![Meetings are uploaded, transcribed and split into chapters. Commits are fetched, shown and then summarised](docs/images/meetings-and-commits.svg)
 
-2. Install dependencies:
-   ```bash
-   bun install
-   ```
+## Tech stack
 
-3. Set up environment variables:
-   Create a `.env` file in the root directory and add the following:
-   ```env
-   DATABASE_URL=your_postgresql_url
-   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_pub_key
-   CLERK_SECRET_KEY=your_clerk_secret_key
-   GEMINI_API_KEY=your_gemini_api_key
-   STRIPE_SECRET_KEY=your_stripe_secret_key
-   STRIPE_WEBHOOK_SECRET=your_webhook_secret
-   ASSEMBLYAI_API_KEY=your_assemblyai_key
-   ```
+| Area | Tools |
+| --- | --- |
+| App | Next.js 15, React 19, TypeScript |
+| Interface | Tailwind CSS 4, shadcn/ui, Motion, Three.js |
+| API | tRPC 11, TanStack Query, Zod |
+| Database | PostgreSQL, pgvector, Prisma 6 |
+| AI | Google Gemini, Vercel AI SDK, LangChain (GitHub loader) |
+| Services | Clerk, Stripe, AssemblyAI, UploadThing |
 
-4. Initialize the database:
-   ```bash
-   bunx prisma db push
-   ```
+## Getting started
 
-5. Run the development server:
-   ```bash
-   bun run dev
-   ```
+You need [Node.js](https://nodejs.org) 20 or newer, [Bun](https://bun.sh), and a PostgreSQL database that supports pgvector, such as [Neon](https://neon.tech).
 
-## Project Structure
+**1. Get the code**
 
-- `src/app`: Next.js pages and API routes.
-- `src/components`: Reusable UI components including landing page and dashboard elements.
-- `src/lib`: Core utility functions for GitHub interaction, Stripe, and AI processing.
-- `src/server`: tRPC router definitions and server-side logic.
-- `prisma/schema.prisma`: Database schema and model definitions.
+```bash
+git clone https://github.com/priyansh-narang2308/dionysus.git
+cd dionysus
+bun install
+```
+
+**2. Add your keys**
+
+```bash
+cp .env.example .env
+```
+
+Then fill in `.env`:
+
+| Variable | Where to get it |
+| --- | --- |
+| `DATABASE_URL` | Your PostgreSQL provider |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | [Clerk](https://clerk.com) |
+| `GEMINI_API_KEY` | [Google AI Studio](https://aistudio.google.com/apikey) |
+| `ASSEMBLYAI_API_KEY` | [AssemblyAI](https://www.assemblyai.com/dashboard) |
+| `UPLOADTHING_TOKEN` | [UploadThing](https://uploadthing.com/dashboard) |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY` | [Stripe](https://dashboard.stripe.com/test/apikeys), in test mode |
+| `STRIPE_WEBHOOK_SECRET` | The Stripe webhook for `/api/webhook/stripe` |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:3000` while developing |
+| `GITHUB_TOKEN` | Optional. Raises GitHub's limit from 60 to 5,000 requests an hour |
+
+**3. Create the tables and start the app**
+
+```bash
+bun run db:push
+bun run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+> [!NOTE]
+> Gemini's free tier has a daily request limit. If it runs out while a repository is being indexed, the files are still saved and the missing summaries are filled in later.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `bun run dev` | Starts the app for development |
+| `bun run build` | Makes a production build |
+| `bun run start` | Runs the production build |
+| `bun run check` | Checks code style and types |
+| `bun run db:push` | Applies `schema.prisma` to the database |
+| `bun run db:studio` | Opens a page for browsing the database |
+
+## Project structure
+
+```text
+dionysus/
+├── docs/images/       Diagrams used in this README
+├── prisma/            Database schema
+├── public/            Static files
+├── scripts/           One-off maintenance scripts
+└── src/
+    ├── app/           Pages and API routes
+    ├── components/    Shared interface components
+    ├── hooks/         Shared React hooks
+    ├── lib/           GitHub, Gemini, AssemblyAI and Stripe code
+    ├── server/        tRPC routers and database access
+    ├── styles/        Global styles
+    └── trpc/          tRPC client
+```
 
 ## License
 
-Personal use or as specified by the repository owner.
+Personal use, or as specified by the repository owner.

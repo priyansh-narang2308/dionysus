@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 690" width="1000" height="690" role="img" aria-labelledby="title desc"><title id="title">Dionysus architecture</title><desc id="desc">The browser talks to a Next.js server, which uses a PostgreSQL database and six outside services.</desc><style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#18181b;font-size:14px}
+.h{font-size:16px;font-weight:600}.t{font-size:15px;font-weight:600}.m{fill:#52525b;font-size:13.5px}.w{fill:#fff;font-size:14px;font-weight:700}
+.c{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.card{fill:#fff;stroke:#dcdce1}.ln{fill:none;stroke:#3f3f46;stroke-width:2;marker-end:url(#k)}.g{fill:none;stroke:#8b8b95;stroke-width:1.5;marker-end:url(#q)}.ax{stroke:#c4c4cc;stroke-width:1.5}
+.fb{fill:#eff6ff;stroke:#bfdbfe}.eb{fill:#fff;stroke:#bfdbfe}.sb{fill:#1d4ed8}.ab{fill:#1d4ed8;font-weight:600}
+.ft{fill:#ecfdf8;stroke:#99e6d6}.et{fill:#fff;stroke:#99e6d6}.st{fill:#0f766e}.at{fill:#0f766e;font-weight:600}
+.fo{fill:#fff4ec;stroke:#fdc9a4}.eo{fill:#fff;stroke:#fdc9a4}.so{fill:#c2410c}.ao{fill:#c2410c;font-weight:600}
+.fv{fill:#f5f1ff;stroke:#d5c8fd}.ev{fill:#fff;stroke:#d5c8fd}.sv{fill:#6d28d9}.av{fill:#6d28d9;font-weight:600}
+.fy{fill:#fefae6;stroke:#f2dc83}.ey{fill:#fff;stroke:#f2dc83}.sy{fill:#8a6100}.ay{fill:#8a6100;font-weight:600}
+</style><defs><marker id="k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="q" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#8b8b95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="u" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><rect width="1000" height="690" rx="16" fill="#fff"/>
+<rect x="30" y="28" width="940" height="104" rx="14" class="fb"/>
+<text x="50" y="56" class="h ab">Browser</text>
+<text x="124" y="56" class="m">React 19, Tailwind CSS</text>
+<rect x="50" y="74" width="172" height="42" rx="10" class="eb"/>
+<text x="136" y="100" class="t" text-anchor="middle">Dashboard</text>
+<rect x="232" y="74" width="172" height="42" rx="10" class="eb"/>
+<text x="318" y="100" class="t" text-anchor="middle">Q&amp;A</text>
+<rect x="414" y="74" width="172" height="42" rx="10" class="eb"/>
+<text x="500" y="100" class="t" text-anchor="middle">Meetings</text>
+<rect x="596" y="74" width="172" height="42" rx="10" class="eb"/>
+<text x="682" y="100" class="t" text-anchor="middle">Create project</text>
+<rect x="778" y="74" width="172" height="42" rx="10" class="eb"/>
+<text x="864" y="100" class="t" text-anchor="middle">Billing</text>
+<path d="M500 135V187" class="ln" />
+<text x="516" y="166" class="m">tRPC calls, server actions and uploads</text>
+<rect x="30" y="190" width="940" height="204" rx="14" class="ft"/>
+<text x="50" y="219" class="h at">Server</text>
+<text x="110" y="219" class="m">Next.js App Router, TypeScript</text>
+<rect x="50" y="236" width="900" height="34" rx="8" class="st"/>
+<text x="500" y="258" class="w" text-anchor="middle">Clerk checks who is signed in. Project data is limited to its members.</text>
+<rect x="50" y="284" width="219" height="92" rx="10" class="et"/>
+<text x="66" y="311" class="t">tRPC API</text>
+<text x="66" y="334" class="m">Projects, commits, members,</text>
+<text x="66" y="353" class="m">saved questions, credits</text>
+<rect x="277" y="284" width="219" height="92" rx="10" class="et"/>
+<text x="293" y="311" class="t">Ask action</text>
+<text x="293" y="334" class="m">Searches the code and</text>
+<text x="293" y="353" class="m">streams the answer</text>
+<rect x="504" y="284" width="219" height="92" rx="10" class="et"/>
+<text x="520" y="311" class="t">Meeting route</text>
+<text x="520" y="334" class="m">Turns a recording</text>
+<text x="520" y="353" class="m">into chapters</text>
+<rect x="731" y="284" width="219" height="92" rx="10" class="et"/>
+<text x="747" y="311" class="t">Stripe webhook</text>
+<text x="747" y="334" class="m">Adds credits once</text>
+<text x="747" y="353" class="m">a payment is complete</text>
+<path d="M190 397V449" class="ln" />
+<text x="206" y="428" class="m">Prisma</text>
+<path d="M660 397V449" class="ln" />
+<text x="676" y="428" class="m">HTTPS APIs</text>
+<rect x="30" y="452" width="320" height="210" rx="14" class="fo"/>
+<text x="50" y="481" class="h ao">Database</text>
+<rect x="50" y="498" width="280" height="146" rx="10" class="eo"/>
+<text x="68" y="526" class="t">PostgreSQL + pgvector</text>
+<text x="68" y="552" class="m">Users, projects and members</text>
+<text x="68" y="574" class="m">Code, summaries and vectors</text>
+<text x="68" y="596" class="m">Commits, questions, meetings</text>
+<text x="68" y="618" class="m">Payments</text>
+<rect x="370" y="452" width="600" height="210" rx="14" class="fy"/>
+<text x="390" y="481" class="h ay">Outside services</text>
+<rect x="390" y="498" width="181" height="68" rx="10" class="ey"/>
+<text x="406" y="527" class="t">GitHub</text>
+<text x="406" y="549" class="m">Files and commits</text>
+<rect x="579" y="498" width="181" height="68" rx="10" class="fv"/>
+<text x="595" y="527" class="t av">Google Gemini</text>
+<text x="595" y="549" class="m">Summaries, answers</text>
+<rect x="768" y="498" width="181" height="68" rx="10" class="ey"/>
+<text x="784" y="527" class="t">AssemblyAI</text>
+<text x="784" y="549" class="m">Speech to text</text>
+<rect x="390" y="574" width="181" height="68" rx="10" class="ey"/>
+<text x="406" y="603" class="t">UploadThing</text>
+<text x="406" y="625" class="m">Meeting recordings</text>
+<rect x="579" y="574" width="181" height="68" rx="10" class="ey"/>
+<text x="595" y="603" class="t">Stripe</text>
+<text x="595" y="625" class="m">Payments</text>
+<rect x="768" y="574" width="181" height="68" rx="10" class="ey"/>
+<text x="784" y="603" class="t">Clerk</text>
+<text x="784" y="625" class="m">Accounts, sign-in</text>
+</svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 410" width="1000" height="410" role="img" aria-labelledby="title desc"><title id="title">How a repository is indexed</title><desc id="desc">Five steps: check credits, load files, summarise them, embed the summaries, and save everything.</desc><style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#18181b;font-size:14px}
+.h{font-size:16px;font-weight:600}.t{font-size:15px;font-weight:600}.m{fill:#52525b;font-size:13.5px}.w{fill:#fff;font-size:14px;font-weight:700}
+.c{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.card{fill:#fff;stroke:#dcdce1}.ln{fill:none;stroke:#3f3f46;stroke-width:2;marker-end:url(#k)}.g{fill:none;stroke:#8b8b95;stroke-width:1.5;marker-end:url(#q)}.ax{stroke:#c4c4cc;stroke-width:1.5}
+.fb{fill:#eff6ff;stroke:#bfdbfe}.eb{fill:#fff;stroke:#bfdbfe}.sb{fill:#1d4ed8}.ab{fill:#1d4ed8;font-weight:600}
+.ft{fill:#ecfdf8;stroke:#99e6d6}.et{fill:#fff;stroke:#99e6d6}.st{fill:#0f766e}.at{fill:#0f766e;font-weight:600}
+.fo{fill:#fff4ec;stroke:#fdc9a4}.eo{fill:#fff;stroke:#fdc9a4}.so{fill:#c2410c}.ao{fill:#c2410c;font-weight:600}
+.fv{fill:#f5f1ff;stroke:#d5c8fd}.ev{fill:#fff;stroke:#d5c8fd}.sv{fill:#6d28d9}.av{fill:#6d28d9;font-weight:600}
+.fy{fill:#fefae6;stroke:#f2dc83}.ey{fill:#fff;stroke:#f2dc83}.sy{fill:#8a6100}.ay{fill:#8a6100;font-weight:600}
+</style><defs><marker id="k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="q" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#8b8b95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="u" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><rect width="1000" height="410" rx="16" fill="#fff"/>
+<rect x="24" y="28" width="168" height="330" rx="12" class="card"/>
+<circle cx="52" cy="58" r="13" class="st"/>
+<text x="52" y="63" class="w" text-anchor="middle">1</text>
+<text x="74" y="63" class="h">Check</text>
+<text x="40" y="98" class="m">Counts the files.</text>
+<text x="40" y="117" class="m">Each one costs</text>
+<text x="40" y="136" class="m">1 credit.</text>
+<rect x="34" y="172" width="148" height="174" rx="8" class="ft"/>
+<path d="M195 58H217" class="ln" />
+<rect x="220" y="28" width="168" height="330" rx="12" class="card"/>
+<circle cx="248" cy="58" r="13" class="sy"/>
+<text x="248" y="63" class="w" text-anchor="middle">2</text>
+<text x="270" y="63" class="h">Load</text>
+<text x="236" y="98" class="m">LangChain reads</text>
+<text x="236" y="117" class="m">every text file.</text>
+<text x="236" y="136" class="m">Skips lock files.</text>
+<rect x="230" y="172" width="148" height="174" rx="8" class="fy"/>
+<path d="M391 58H413" class="ln" />
+<rect x="416" y="28" width="168" height="330" rx="12" class="card"/>
+<circle cx="444" cy="58" r="13" class="sv"/>
+<text x="444" y="63" class="w" text-anchor="middle">3</text>
+<text x="466" y="63" class="h">Summarise</text>
+<text x="432" y="98" class="m">Gemini explains</text>
+<text x="432" y="117" class="m">8 files per request,</text>
+<text x="432" y="136" class="m">under 100 words.</text>
+<rect x="426" y="172" width="148" height="174" rx="8" class="fv"/>
+<path d="M587 58H609" class="ln" />
+<rect x="612" y="28" width="168" height="330" rx="12" class="card"/>
+<circle cx="640" cy="58" r="13" class="sv"/>
+<text x="640" y="63" class="w" text-anchor="middle">4</text>
+<text x="662" y="63" class="h">Embed</text>
+<text x="628" y="98" class="m">Gemini turns each</text>
+<text x="628" y="117" class="m">summary into</text>
+<text x="628" y="136" class="m">768 numbers.</text>
+<rect x="622" y="172" width="148" height="174" rx="8" class="fv"/>
+<path d="M783 58H805" class="ln" />
+<rect x="808" y="28" width="168" height="330" rx="12" class="card"/>
+<circle cx="836" cy="58" r="13" class="so"/>
+<text x="836" y="63" class="w" text-anchor="middle">5</text>
+<text x="858" y="63" class="h">Save</text>
+<text x="824" y="98" class="m">Code, summary and</text>
+<text x="824" y="117" class="m">vector are stored</text>
+<text x="824" y="136" class="m">together.</text>
+<rect x="818" y="172" width="148" height="174" rx="8" class="fo"/>
+<text x="108" y="238" class="h" text-anchor="middle">120 files</text>
+<path d="M108 250V272" class="ln" />
+<text x="108" y="298" class="h at" text-anchor="middle">120 credits</text>
+<rect x="240" y="186" width="128" height="30" rx="6" class="ey"/>
+<text x="304" y="206" class="c" text-anchor="middle">auth.ts</text>
+<rect x="240" y="224" width="128" height="30" rx="6" class="ey"/>
+<text x="304" y="244" class="c" text-anchor="middle">login.tsx</text>
+<rect x="240" y="262" width="128" height="30" rx="6" class="ey"/>
+<text x="304" y="282" class="c" text-anchor="middle">schema.prisma</text>
+<rect x="240" y="300" width="128" height="30" rx="6" class="ey"/>
+<text x="304" y="320" class="c" text-anchor="middle">README.md</text>
+<rect x="434" y="184" width="132" height="150" rx="6" class="ev"/>
+<text x="445" y="207" class="c av">auth.ts</text>
+<text x="445" y="232" class="m">“Sets up sign-in</text>
+<text x="445" y="253" class="m">and checks the</text>
+<text x="445" y="274" class="m">session on each</text>
+<text x="445" y="295" class="m">request…”</text>
+<text x="696" y="218" class="c av" text-anchor="middle">[ 0.021,</text>
+<text x="696" y="241" class="c av" text-anchor="middle">−0.138,</text>
+<text x="696" y="264" class="c av" text-anchor="middle">0.094,</text>
+<text x="696" y="287" class="c av" text-anchor="middle">0.007,</text>
+<text x="696" y="310" class="c av" text-anchor="middle">…  × 768 ]</text>
+<path d="M834 206v104c0 9 26 16 58 16s58-7 58-16v-104" class="eo"/><ellipse cx="892" cy="206" rx="58" ry="15" class="eo"/>
+<text x="892" y="260" class="t ao" text-anchor="middle">PostgreSQL</text>
+<text x="892" y="281" class="t ao" text-anchor="middle">+ pgvector</text>
+<text x="500" y="388" class="m" text-anchor="middle">If no file can be saved, the project is removed and the credits are returned.</text>
+</svg>

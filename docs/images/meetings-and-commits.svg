@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" width="1000" height="440" role="img" aria-labelledby="title desc"><title id="title">How meetings and commits are processed</title><desc id="desc">Meetings are uploaded, transcribed and split into chapters. Commits are fetched, shown, and then summarised.</desc><style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:#18181b;font-size:14px}
+.h{font-size:16px;font-weight:600}.t{font-size:15px;font-weight:600}.m{fill:#52525b;font-size:13.5px}.w{fill:#fff;font-size:14px;font-weight:700}
+.c{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.card{fill:#fff;stroke:#dcdce1}.ln{fill:none;stroke:#3f3f46;stroke-width:2;marker-end:url(#k)}.g{fill:none;stroke:#8b8b95;stroke-width:1.5;marker-end:url(#q)}.ax{stroke:#c4c4cc;stroke-width:1.5}
+.fb{fill:#eff6ff;stroke:#bfdbfe}.eb{fill:#fff;stroke:#bfdbfe}.sb{fill:#1d4ed8}.ab{fill:#1d4ed8;font-weight:600}
+.ft{fill:#ecfdf8;stroke:#99e6d6}.et{fill:#fff;stroke:#99e6d6}.st{fill:#0f766e}.at{fill:#0f766e;font-weight:600}
+.fo{fill:#fff4ec;stroke:#fdc9a4}.eo{fill:#fff;stroke:#fdc9a4}.so{fill:#c2410c}.ao{fill:#c2410c;font-weight:600}
+.fv{fill:#f5f1ff;stroke:#d5c8fd}.ev{fill:#fff;stroke:#d5c8fd}.sv{fill:#6d28d9}.av{fill:#6d28d9;font-weight:600}
+.fy{fill:#fefae6;stroke:#f2dc83}.ey{fill:#fff;stroke:#f2dc83}.sy{fill:#8a6100}.ay{fill:#8a6100;font-weight:600}
+</style><defs><marker id="k" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="q" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#8b8b95" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker><marker id="u" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#1d4ed8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><rect width="1000" height="440" rx="16" fill="#fff"/>
+<text x="24" y="44" class="h">Meetings</text>
+<rect x="24" y="60" width="214" height="142" rx="12" class="fy"/>
+<circle cx="52" cy="90" r="13" class="sy"/>
+<text x="52" y="95" class="w" text-anchor="middle">1</text>
+<text x="74" y="95" class="h">Upload</text>
+<text x="40" y="126" class="m">MP3, WAV or M4A</text>
+<text x="40" y="145" class="m">up to 50 MB</text>
+<text x="40" y="182" class="ay">UploadThing</text>
+<path d="M241 90H267" class="ln" />
+<rect x="270" y="60" width="214" height="142" rx="12" class="fy"/>
+<circle cx="298" cy="90" r="13" class="sy"/>
+<text x="298" y="95" class="w" text-anchor="middle">2</text>
+<text x="320" y="95" class="h">Transcribe</text>
+<text x="286" y="126" class="m">Speech becomes text</text>
+<text x="286" y="145" class="m">with exact times</text>
+<text x="286" y="182" class="ay">AssemblyAI</text>
+<path d="M487 90H513" class="ln" />
+<rect x="516" y="60" width="214" height="142" rx="12" class="fv"/>
+<circle cx="544" cy="90" r="13" class="sv"/>
+<text x="544" y="95" class="w" text-anchor="middle">3</text>
+<text x="566" y="95" class="h">Split</text>
+<text x="532" y="126" class="m">One chapter for each</text>
+<text x="532" y="145" class="m">topic discussed</text>
+<text x="532" y="182" class="av">Gemini</text>
+<path d="M733 90H759" class="ln" />
+<rect x="762" y="60" width="214" height="142" rx="12" class="fb"/>
+<circle cx="790" cy="90" r="13" class="sb"/>
+<text x="790" y="95" class="w" text-anchor="middle">4</text>
+<text x="812" y="95" class="h">Read</text>
+<text x="778" y="126" class="m">Headline, summary and</text>
+<text x="778" y="145" class="m">time of every chapter</text>
+<text x="778" y="182" class="ab">Meetings page</text>
+<text x="24" y="248" class="h">Commits</text>
+<rect x="24" y="264" width="214" height="142" rx="12" class="fy"/>
+<circle cx="52" cy="294" r="13" class="sy"/>
+<text x="52" y="299" class="w" text-anchor="middle">1</text>
+<text x="74" y="299" class="h">Fetch</text>
+<text x="40" y="330" class="m">The latest 100 commits</text>
+<text x="40" y="349" class="m">of the main branch</text>
+<text x="40" y="386" class="ay">GitHub</text>
+<path d="M241 294H267" class="ln" />
+<rect x="270" y="264" width="214" height="142" rx="12" class="fb"/>
+<circle cx="298" cy="294" r="13" class="sb"/>
+<text x="298" y="299" class="w" text-anchor="middle">2</text>
+<text x="320" y="299" class="h">Show</text>
+<text x="286" y="330" class="m">New commits appear</text>
+<text x="286" y="349" class="m">right away</text>
+<text x="286" y="386" class="ab">Dashboard</text>
+<path d="M487 294H513" class="ln" />
+<rect x="516" y="264" width="214" height="142" rx="12" class="fv"/>
+<circle cx="544" cy="294" r="13" class="sv"/>
+<text x="544" y="299" class="w" text-anchor="middle">3</text>
+<text x="566" y="299" class="h">Summarise</text>
+<text x="532" y="330" class="m">Reads what changed,</text>
+<text x="532" y="349" class="m">8 commits per request</text>
+<text x="532" y="386" class="av">Gemini</text>
+<path d="M733 294H759" class="ln" />
+<rect x="762" y="264" width="214" height="142" rx="12" class="fb"/>
+<circle cx="790" cy="294" r="13" class="sb"/>
+<text x="790" y="299" class="w" text-anchor="middle">4</text>
+<text x="812" y="299" class="h">Update</text>
+<text x="778" y="330" class="m">Summaries fill in as</text>
+<text x="778" y="349" class="m">they are written</text>
+<text x="778" y="386" class="ab">Dashboard</text>
+</svg>
