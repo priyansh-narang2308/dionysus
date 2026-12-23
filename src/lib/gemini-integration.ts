@@ -7,6 +7,9 @@ export const genAI = new GoogleGenAI({
 
 export const model = "gemini-flash-latest";
 
+// Used when the main model is overloaded, which happens at busy times
+export const fallbackModel = "gemini-flash-lite-latest";
+
 export const NO_SUMMARY = "No summary generated.";
 
 export const summariseCommitFromGemini = async (diff: string): Promise<string> => {
@@ -66,11 +69,8 @@ ${diff}`
 
 export async function summarizeCode(doc: Document) {
     console.log("Getting summary for: ", doc.metadata.source);
-    try {
-        const code = doc.pageContent.slice(0, 10000); // limit to 10000 chars
-        const response = await genAI.models.generateContent({
-            model,
-            contents: `You are an intelligent senior software engineer specializing in developer onboarding.
+    const code = doc.pageContent.slice(0, 10000); // limit to 10000 chars
+    const prompt = `You are an intelligent senior software engineer specializing in developer onboarding.
 You are explaining the purpose and functionality of the file "${doc.metadata.source}" to a new junior engineer.
 Provide a high-level summary that covers:
 1. The primary responsibility of this file.
@@ -82,15 +82,22 @@ Keep the explanation clear, professional, and under 100 words.
 CODE:
 ${code}
 ---
-SUMMARY:`
-        });
+SUMMARY:`;
 
-
-        return response.candidates?.[0]?.content?.parts?.[0]?.text ?? NO_SUMMARY;
-    } catch (error) {
-        console.log("Error generating summary", error)
-        return NO_SUMMARY;
+    for (const name of [model, fallbackModel]) {
+        try {
+            const response = await genAI.models.generateContent({
+                model: name,
+                contents: prompt,
+                config: { httpOptions: { timeout: 20_000 } }
+            });
+            const summary = response.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (summary) return summary;
+        } catch (error) {
+            console.log(`Error generating summary with ${name}`, error)
+        }
     }
+    return NO_SUMMARY;
 }
 
 // Must match the vector(768) column in schema.prisma. The model returns 3072 by default.

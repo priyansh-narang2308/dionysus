@@ -61,7 +61,7 @@ LIMIT 10`,
       },
       {
         path: "src/lib/gemini-integration.ts",
-        start: 94,
+        start: 106,
         code: `export async function generateEmbedding(
     text: string
 ): Promise<number[]> {`,

@@ -3,7 +3,7 @@
 import { streamText } from "ai"
 import { createGoogleGenerativeAI } from "@ai-sdk/google"
 import { createStreamableValue } from "@ai-sdk/rsc"
-import { generateEmbedding } from "@/lib/gemini-integration"
+import { fallbackModel, generateEmbedding, model } from "@/lib/gemini-integration"
 import { db } from "@/server/db"
 
 const google = createGoogleGenerativeAI({
@@ -37,9 +37,7 @@ export async function askQuestion(question: string, projectId: string) {
     }
     void (async () => {
         try {
-            const { textStream } = streamText({
-                model: google("gemini-flash-latest"),
-                prompt: `
+            const prompt = `
         You are an AI code assistant who answers questions about the codebase. Your target audience is a technical intern.
         AI assistant is a brand new, powerful, human-like artificial intelligence.
         The traits of AI include expert knowledge, helpfulness, cleverness, and articulateness.
@@ -61,11 +59,37 @@ export async function askQuestion(question: string, projectId: string) {
         AI assistant will not apologize for previous responses, but instead will indicate new information was gained.
         AI assistant will not invent anything that is not drawn directly from the context.
         Answer in markdown syntax, with code snippets if needed. Be as detailed as possible when answering.
-        `,
-            })
+        `
 
-            for await (const delta of textStream) {
-                stream.update(delta)
+            let answered = false
+            for (const name of [model, fallbackModel]) {
+                // Move on if the model has not started answering in time
+                const abort = new AbortController()
+                const timer = setTimeout(() => abort.abort(), 15_000)
+                try {
+                    const { textStream } = streamText({
+                        model: google(name),
+                        prompt,
+                        maxRetries: 0,
+                        abortSignal: abort.signal,
+                        // Errors are reported here and end the stream instead of throwing
+                        onError: ({ error }) => console.error(`${name} failed to answer:`, error),
+                    })
+                    for await (const delta of textStream) {
+                        clearTimeout(timer)
+                        answered = true
+                        stream.update(delta)
+                    }
+                } catch (error) {
+                    // Do not mix a half-finished answer with a second one
+                    if (answered) throw error
+                } finally {
+                    clearTimeout(timer)
+                }
+                if (answered) break
+            }
+            if (!answered) {
+                stream.update("The AI service is busy right now. Please try again in a minute.")
             }
         } catch (error) {
             console.error("Error in askQuestion stream:", error)
