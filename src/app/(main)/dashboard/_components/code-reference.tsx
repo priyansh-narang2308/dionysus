@@ -1,46 +1,104 @@
-"use client"
+"use client";
 
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { useTheme } from "next-themes";
 import { useState } from "react";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter"
-import { materialDark } from "react-syntax-highlighter/dist/esm/styles/prism"
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import {
+  oneDark,
+  oneLight,
+} from "react-syntax-highlighter/dist/esm/styles/prism";
 
+export type FileReference = {
+  fileName: string;
+  sourceCode: string;
+  summary: string;
+};
 
-type Props = {
-    filesReferences: { fileName: string; sourceCode: string, summary: string }[]
-}
+const LANGUAGES: Record<string, string> = {
+  js: "jsx",
+  mjs: "jsx",
+  jsx: "jsx",
+  json: "json",
+  css: "css",
+  html: "markup",
+  svg: "markup",
+  md: "markdown",
+  py: "python",
+  go: "go",
+  rs: "rust",
+  java: "java",
+  sql: "sql",
+  sh: "bash",
+  yml: "yaml",
+  yaml: "yaml",
+};
 
-const CodeReference = ({ filesReferences }: Props) => {
+const languageOf = (fileName: string) =>
+  LANGUAGES[fileName.split(".").pop() ?? ""] ?? "tsx";
 
-    const [tab, setTab] = useState(filesReferences[0]?.fileName)
-    if (filesReferences.length === 0) {
-        return (
-            <div>No files references</div>
-        )
-    }
+/** The folder tells apart files that share a name. The full path is shown above the code. */
+const shortName = (fileName: string) => fileName.split("/").slice(-2).join("/");
 
+const CodeReference = ({ files }: { files: FileReference[] }) => {
+  const [selected, setSelected] = useState<string>();
+  const { resolvedTheme } = useTheme();
+  const file = files.find(({ fileName }) => fileName === selected) ?? files[0];
+
+  if (!file) {
     return (
-        <div className="max-w-[70vw]">
-            <Tabs value={tab} onValueChange={(value) => setTab(value)}>
-                <div className="overflow-scroll flex gap-2 bg-red-200 dark:bg-background p-1 rounded-md">
-                    {filesReferences.map((file) => (
-                        <Button key={file.fileName} onClick={()=>setTab(file.fileName )} value={file.fileName} className={cn("px-3 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap text-muted-foreground hover: bg-muted", { "bg-primary text-primary-foreground": tab === file.fileName })}>
-                            {file.fileName}
-                        </Button>
-                    ))}
-                </div>
-                {filesReferences.map((file) => (
-                    <TabsContent key={file.fileName} value={file.fileName} className="max-h-[40vh] overflow-scroll max-w-7xl rounded-md">
-                        <SyntaxHighlighter language="typescript" style={materialDark}>
-                            {file.sourceCode}
-                        </SyntaxHighlighter>
-                    </TabsContent>
-                ))}
-            </Tabs>
-        </div>
-    )
-}
+      <p className="text-muted-foreground p-6 text-sm">
+        No matching files were found for this question.
+      </p>
+    );
+  }
 
-export default CodeReference
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 gap-1 overflow-x-auto border-b px-4 py-2.5 [scrollbar-width:thin]">
+        {files.map(({ fileName }) => (
+          <button
+            key={fileName}
+            type="button"
+            title={fileName}
+            aria-pressed={fileName === file.fileName}
+            onClick={() => setSelected(fileName)}
+            className={cn(
+              "focus-visible:ring-ring/50 shrink-0 rounded-md px-3 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px]",
+              fileName === file.fileName
+                ? "bg-blue-600/10 text-blue-700 dark:bg-blue-400/15 dark:text-blue-200"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            {shortName(fileName)}
+          </button>
+        ))}
+      </div>
+      <p className="text-muted-foreground shrink-0 truncate px-6 pt-4 font-mono text-xs">
+        {file.fileName}
+      </p>
+      {/* A new key puts each file back at its first line */}
+      <div
+        key={file.fileName}
+        className="max-h-[70vh] min-h-0 flex-1 overflow-auto lg:max-h-none"
+      >
+        <SyntaxHighlighter
+          language={languageOf(file.fileName)}
+          style={resolvedTheme === "dark" ? oneDark : oneLight}
+          customStyle={{
+            margin: 0,
+            padding: "12px 24px 24px",
+            background: "transparent",
+            fontSize: 13,
+            overflow: "visible",
+          }}
+          codeTagProps={{ style: { background: "transparent" } }}
+        >
+          {file.sourceCode}
+        </SyntaxHighlighter>
+      </div>
+    </div>
+  );
+};
+
+export default CodeReference;

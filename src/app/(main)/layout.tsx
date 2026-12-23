@@ -18,7 +18,7 @@ const MainProtectedLayout = async ({
     return (
         <SidebarProvider>
             <AppSidebar />
-            <main className="w-full m-2">
+            <main className="w-full min-w-0 m-2">
                 <div className="flex items-center gap-2 border-sidebar-border bg-sidebar border shadow-lg rounded-md p-2 px-4">
 
                     <div className="md:hidden">

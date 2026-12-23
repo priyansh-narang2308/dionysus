@@ -1,116 +1,125 @@
-"use client"
-
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import useProject from "@/hooks/use-project"
-import { api } from "@/trpc/react"
-import AskQuestionCard from "../dashboard/_components/ask-question-card"
-import React, { useState } from "react"
-import Image from "next/image"
-import MDEditor from "@uiw/react-md-editor"
-import CodeReference from "../dashboard/_components/code-reference"
+"use client";
 
 import {
-    Empty,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from "@/components/ui/empty"
-import { File } from "lucide-react"
-
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import useProject from "@/hooks/use-project";
+import { api } from "@/trpc/react";
+import { ChevronRight, Loader2, MessageCircleQuestion } from "lucide-react";
+import Image from "next/image";
+import { useState } from "react";
+import { AnswerSheet } from "../dashboard/_components/answer-sheet";
+import AskQuestionCard from "../dashboard/_components/ask-question-card";
+import { type FileReference } from "../dashboard/_components/code-reference";
 
 const QuestionAndAnswer = () => {
+  const [open, setOpen] = useState(false);
+  // Kept after closing, so the panel is not blank while it slides away
+  const [selectedId, setSelectedId] = useState<string>();
 
-    const [questionIndex, setQuestionIndex] = useState(0)
+  const { projects, projectId } = useProject();
+  const {
+    data: questions,
+    isLoading,
+    isFetching,
+  } = api.project.getQuestions.useQuery(
+    { projectId },
+    { enabled: !!projectId },
+  );
 
-    const { projectId } = useProject()
+  const loading = !projects || isLoading;
+  const selected = questions?.find(({ id }) => id === selectedId);
 
-    const { data: questions } = api.project.getQuestions.useQuery({
-        projectId
-    }, { enabled: !!projectId })
+  return (
+    <>
+      <AskQuestionCard />
 
-    const question = questions?.[questionIndex]
+      <h1 className="mt-8 mb-3 flex items-center gap-3 text-2xl font-semibold tracking-tight">
+        Saved questions
+        {isFetching && !loading && (
+          <Loader2
+            aria-label="Updating"
+            className="text-muted-foreground size-4 animate-spin"
+          />
+        )}
+      </h1>
 
-    return (
-        <Sheet>
-            <AskQuestionCard />
-            <div className="h-4"></div>
-            <h1 className="text-2xl font-bold">Saved Questions</h1>
-            <div className="h-2"></div>
-            <div className="flex flex-col gap-2">
-                {!questions || questions.length === 0 ? (
-                    <Empty className="mt-6 border rounded-lg py-10">
-                        <EmptyHeader>
-                            <EmptyMedia variant="icon">
-                                <File className="size-6" />
-                            </EmptyMedia>
-                            <EmptyTitle>
-                                No saved questions yet
-                            </EmptyTitle>
-                            <EmptyDescription>
-                                Ask a question about your project and it will appear here for future reference.
-                            </EmptyDescription>
-                        </EmptyHeader>
-                    </Empty>
-                ) : (
-                    questions.map((question, index) => (
-                        <SheetTrigger
-                            key={question.id}
-                            onClick={() => setQuestionIndex(index)}
-                        >
-                            <div className="flex items-center gap-4 bg-card rounded-lg p-4 shadow-border hover:bg-accent/50 transition cursor-pointer">
-                                <Image
-                                    className="rounded-full"
-                                    width={30}
-                                    height={30}
-                                    src={question.user?.imageUrl ?? "/default.png"}
-                                    alt="User Image"
-                                />
-                                <div className="text-left flex flex-col flex-1 min-w-0">
-                                    <div className="flex items-center gap-2">
-                                        <p className="text-foreground line-clamp-1 text-lg font-medium">
-                                            {question.question}
-                                        </p>
-                                        <span className="text-xs text-muted-foreground whitespace-nowrap">
-                                            {new Date(question.createdAt).toLocaleDateString()}
-                                        </span>
-                                    </div>
-                                    <p className="text-sm text-muted-foreground line-clamp-1">
-                                        {question.answer}
-                                    </p>
-                                </div>
-                            </div>
-                        </SheetTrigger>
-                    ))
-                )}
-            </div>
+      {loading ? (
+        <div
+          role="status"
+          className="text-muted-foreground flex items-center justify-center gap-3 py-16 text-sm"
+        >
+          <Loader2 className="size-5 animate-spin" />
+          Loading your questions
+        </div>
+      ) : !questions?.length ? (
+        <Empty className="border py-14">
+          <EmptyHeader>
+            <EmptyMedia className="size-14 rounded-2xl bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+              <MessageCircleQuestion className="size-7" />
+            </EmptyMedia>
+            <EmptyTitle className="font-semibold">
+              No saved questions yet
+            </EmptyTitle>
+            <EmptyDescription>
+              Ask a question about your project and save the answer to find it
+              here later.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <ul className="space-y-2">
+          {questions.map((question) => (
+            <li key={question.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedId(question.id);
+                  setOpen(true);
+                }}
+                className="group bg-card hover:bg-muted/60 focus-visible:ring-ring/50 flex w-full cursor-pointer items-center gap-4 rounded-xl border p-4 text-left transition-colors outline-none focus-visible:ring-[3px]"
+              >
+                <Image
+                  className="size-8 shrink-0 rounded-full"
+                  width={32}
+                  height={32}
+                  src={question.user?.imageUrl ?? "/default.png"}
+                  alt=""
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">
+                    {question.question}
+                  </span>
+                  <span className="text-muted-foreground mt-0.5 block truncate text-sm">
+                    {question.answer.replace(/[#*`]/g, "")}
+                  </span>
+                </span>
+                <span className="text-muted-foreground shrink-0 text-xs">
+                  {new Date(question.createdAt).toLocaleDateString()}
+                </span>
+                <ChevronRight className="text-muted-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
+      {selected && (
+        <AnswerSheet
+          key={selected.id}
+          open={open}
+          onOpenChange={setOpen}
+          question={selected.question}
+          answer={selected.answer}
+          files={(selected.filesReference ?? []) as FileReference[]}
+        />
+      )}
+    </>
+  );
+};
 
-            {question && (
-                <SheetContent className="sm:max-w-[80vw] overflow-y-auto">
-                    <SheetHeader>
-                        <SheetTitle>
-                            {question.question}
-                        </SheetTitle>
-                        <div className="mt-4">
-                            <MDEditor.Markdown className="bg-transparent!" source={question.answer} />
-                        </div>
-                        <div className="mt-6">
-                            <CodeReference
-                                filesReferences={
-                                    (question.filesReference ?? []) as {
-                                        fileName: string
-                                        sourceCode: string
-                                        summary: string
-                                    }[]
-                                }
-                            />
-                        </div>
-                    </SheetHeader>
-                </SheetContent>
-            )}
-        </Sheet>
-    )
-}
-
-export default QuestionAndAnswer
+export default QuestionAndAnswer;

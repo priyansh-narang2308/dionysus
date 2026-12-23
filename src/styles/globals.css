@@ -164,3 +164,52 @@
     }
   }
 }
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+/* Answers written in markdown. The editor's own styles load later, hence the doubled class. */
+.answer.answer {
+  background: transparent;
+  color: var(--foreground);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.answer.answer ul {
+  list-style: disc;
+}
+.answer.answer ol {
+  list-style: decimal;
+}
+.answer.answer :is(h1, h2, h3, h4) {
+  border: 0;
+  margin: 1.75em 0 0.6em;
+  padding: 0;
+  font-size: 1.1em;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.answer.answer h1 {
+  font-size: 1.3em;
+}
+.answer.answer h2 {
+  font-size: 1.2em;
+}
+.answer.answer > :first-child {
+  margin-top: 0;
+}
+.answer.answer pre {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--muted);
+  font-size: 13px;
+}
+.answer.answer :not(pre) > code {
+  background: var(--muted);
+  overflow-wrap: anywhere;
+}

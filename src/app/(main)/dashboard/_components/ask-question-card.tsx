@@ -2,20 +2,17 @@
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
 import useProject from "@/hooks/use-project"
-import { LogoMark } from "@/components/logo"
 import { useState } from "react"
 import { askQuestion } from "./actions"
 import { readStreamableValue } from "@ai-sdk/rsc"
 
-import MDEditor from "@uiw/react-md-editor"
-import CodeReference from "./code-reference"
-import { Save } from "lucide-react"
+import { AnswerSheet } from "./answer-sheet"
+import { type FileReference } from "./code-reference"
+import { Check, Loader2, Save } from "lucide-react"
 import { api } from "@/trpc/react"
 import { toast } from "sonner"
-import useRefetch from "@/hooks/use-refetch"
 
 const AskQuestionCard = () => {
 
@@ -23,16 +20,36 @@ const AskQuestionCard = () => {
     const [open, setOpen] = useState(false)
     const [question, setQuestion] = useState("")
     const [loading, setLoading] = useState(false)
-    const [filesReferences, setFilesReferences] = useState<{ fileName: string; sourceCode: string, summary: string }[]>([])
+    const [filesReferences, setFilesReferences] = useState<FileReference[]>([])
     const [answer, setAnswer] = useState("")
 
-    const saveAnswer = api.project.saveAnswer.useMutation()
+    // What was asked, as the box can be edited afterwards
+    const [asked, setAsked] = useState("")
+
+    const utils = api.useUtils()
+    const saveAnswer = api.project.saveAnswer.useMutation({
+        onSuccess: async () => {
+            // Waits for the list, so the spinner lasts until the question is in it
+            await utils.project.getQuestions.invalidate()
+            toast.success("Answer saved")
+        },
+        onError: () => {
+            toast.error("Could not save the answer. Please try again.")
+        }
+    })
+
+    const onSave = () => {
+        if (!project) return
+        saveAnswer.mutate({ projectId: project.id, question: asked, answer, filesReferences })
+    }
 
     const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault()
+        if (!project?.id || loading) return
         setAnswer("")
         setFilesReferences([])
-        e.preventDefault()
-        if (!project?.id) return
+        setAsked(question)
+        saveAnswer.reset()
         setLoading(true)
         try {
             //fetch it from actions
@@ -53,53 +70,28 @@ const AskQuestionCard = () => {
         }
     }
 
-    const refetch = useRefetch()
-
     return (
         <>
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="sm:max-w-[80vw]">
-                    <DialogHeader>
-                        <div className="flex items-center gap-2">
-
-                            <DialogTitle>
-                                <LogoMark className="size-9" />
-                                <span className="sr-only">Answer</span>
-                            </DialogTitle>
-
-                            <Button
-                            className="cursor-pointer ml-5"
-                                disabled={saveAnswer.isPending}
-                                variant={"default"} onClick={() => {
-                                    saveAnswer.mutate({
-                                        projectId: project!.id,
-                                        question,
-                                        answer,
-                                        filesReferences
-                                    }, {
-                                        onSuccess: () => {
-                                            toast.success("Answer saved successfully!")
-                                            void refetch();
-                                        },
-                                        onError: () => {
-                                            toast.error("Failed to save answer. Please try again.")
-                                        }
-                                    })
-                                }} >
-                                <Save />
-                                Save Answer</Button>
-                        </div>
-                    </DialogHeader>
-
-                    <MDEditor.Markdown source={answer} className="max-w-[70vw] h-full! max-h-[40vh] overflow-scroll bg-transparent!" />
-                    <div className="h-4"> </div>
-                    <CodeReference filesReferences={filesReferences} />
-                    <Button type="button" className="px-6 text-white bg-blue-600 hover:bg-blue-700 font-medium cursor-pointer shadow-sm hover:shadow-md transition-all" onClick={() => setOpen(false)}>
-                        Close
+            <AnswerSheet
+                open={open}
+                onOpenChange={setOpen}
+                question={asked}
+                answer={answer}
+                files={filesReferences}
+                streaming={loading}
+                action={
+                    <Button
+                        disabled={loading || !answer || saveAnswer.isPending || saveAnswer.isSuccess}
+                        onClick={onSave}
+                        className="min-w-32 bg-blue-600 cursor-pointer text-white hover:bg-blue-700"
+                    >
+                        {saveAnswer.isPending
+                            ? <Loader2 className="animate-spin" />
+                            : saveAnswer.isSuccess ? <Check /> : <Save />}
+                        {saveAnswer.isPending ? "Saving" : saveAnswer.isSuccess ? "Saved" : "Save answer"}
                     </Button>
-
-                </DialogContent>
-            </Dialog>
+                }
+            />
 
             <Card className="col-span-3 border border-border/50 shadow-sm hover:shadow-md transition-shadow duration-200">
                 <CardHeader className="pb-3">
@@ -129,7 +121,8 @@ const AskQuestionCard = () => {
                                 type="submit"
                                 className="px-6 text-white bg-blue-600 hover:bg-blue-700 font-medium cursor-pointer shadow-sm hover:shadow-md transition-all"
                             >
-                                Ask Dionysus
+                                {loading && <Loader2 className="animate-spin" />}
+                                {!loading ? "Ask Dionysus" : answer ? "Writing the answer" : "Searching your code"}
                             </Button>
                         </div>
 
