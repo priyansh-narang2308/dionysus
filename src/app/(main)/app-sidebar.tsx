@@ -1,6 +1,5 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
 import {
   Sidebar,
   SidebarContent,
@@ -10,8 +9,10 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarSeparator,
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
@@ -67,9 +68,17 @@ const items = [
   },
 ];
 
+/** Shared by every project and "Create project", so they line up open or collapsed. */
+const projectRow =
+  "h-11 cursor-pointer gap-3 rounded-lg px-2 font-medium group-data-[collapsible=icon]:p-0!";
+const projectTile =
+  "flex size-7 shrink-0 items-center justify-center rounded-md text-[13px] font-semibold group-data-[collapsible=icon]:size-8";
+
 const AppSidebar = () => {
   const pathname = usePathname();
-  const { open } = useSidebar();
+  const { open: expanded, isMobile } = useSidebar();
+  // The phone drawer is always full width, whatever the desktop setting
+  const open = expanded || isMobile;
   const { projects, projectId, setProjectId } = useProject();
 
   const [deletingProjectId, setDeletingProjectId] = useState<string | null>(
@@ -88,11 +97,6 @@ const AppSidebar = () => {
       setDeletingProjectId(null);
     },
   });
-
-  const handleDeleteProject = (e: React.MouseEvent) => {
-    // Prevent event propagation so it doesn't trigger project selection
-    e.stopPropagation();
-  };
 
   const confirmDelete = (id: string) => {
     setDeletingProjectId(id);
@@ -210,17 +214,17 @@ const AppSidebar = () => {
         </SidebarGroup>
 
         <SidebarGroup>
-          {open && (
+          {open ? (
             <SidebarGroupLabel className="text-muted-foreground/70 px-3 text-sm font-medium">
               Your Projects
             </SidebarGroupLabel>
+          ) : (
+            <SidebarSeparator className="mx-auto mb-3 w-6!" />
           )}
 
           <SidebarGroupContent>
             <SidebarMenu
-              className={cn(
-                open ? "gap-1 px-2" : "flex flex-col items-center gap-2",
-              )}
+              className={cn("mt-1 gap-1", open ? "px-2" : "items-center gap-2")}
             >
               {projects?.map((project) => {
                 const active = project.id === projectId;
@@ -228,140 +232,101 @@ const AppSidebar = () => {
                 return (
                   <SidebarMenuItem key={project.id}>
                     <SidebarMenuButton
-                      asChild
-                      tooltip={!open ? project.name : undefined}
+                      tooltip={project.name}
+                      aria-current={active || undefined}
+                      onClick={() => setProjectId(project.id)}
                       className={cn(
-                        "group/project relative",
-                        active &&
-                          "bg-blue-600 text-white! shadow-sm hover:bg-blue-700",
+                        projectRow,
+                        active
+                          ? "bg-blue-600/10 text-blue-700 hover:bg-blue-600/15 hover:text-blue-700 active:bg-blue-600/15 active:text-blue-700 dark:bg-blue-400/15 dark:text-blue-200 dark:hover:bg-blue-400/20 dark:hover:text-blue-200"
+                          : "text-foreground/80",
                       )}
                     >
-                      <div
-                        onClick={() => {
-                          setProjectId(project.id);
-                        }}
+                      <span
                         className={cn(
-                          "flex w-full cursor-pointer items-center justify-between transition-all",
-                          open
-                            ? "gap-3 rounded-lg px-3 py-2"
-                            : "h-10 w-10 justify-center rounded-lg",
-                          !active && "hover:bg-sidebar-accent",
+                          projectTile,
+                          active
+                            ? "bg-blue-600 text-white"
+                            : "bg-foreground/10 text-foreground/70",
                         )}
                       >
-                        <div className="flex min-w-0 items-center gap-3 pr-6">
-                          <div
-                            className={cn(
-                              "flex shrink-0 items-center justify-center font-medium transition-all",
-                              open
-                                ? "size-6 rounded-md border"
-                                : "size-6 rounded-md",
-                              active
-                                ? "border-white bg-white text-blue-600"
-                                : "bg-muted text-muted-foreground border-border",
-                            )}
-                          >
-                            {project.name[0]}
-                          </div>
-
-                          {open && (
-                            <span
-                              className={cn(
-                                "truncate text-sm font-medium",
-                                active ? "text-white" : "text-muted-foreground",
-                              )}
-                            >
-                              {project.name}
-                            </span>
-                          )}
-                        </div>
-
-                        {open && (
-                          <div
-                            onClick={(e) => handleDeleteProject(e)}
-                            className="absolute right-2 flex items-center"
-                          >
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <button
-                                  className={cn(
-                                    "flex cursor-pointer items-center justify-center rounded-md p-1.5",
-                                    "hover:bg-red-600 hover:text-white",
-                                    active
-                                      ? "text-white"
-                                      : "dark:text-muted-foreground text-white",
-                                  )}
-                                  aria-label="Delete project"
-                                >
-                                  <Trash2 className="size-4" />
-                                </button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>
-                                    Are you absolutely sure?
-                                  </AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    This action cannot be undone. This will
-                                    permanently delete the
-                                    <span className="text-foreground font-semibold">
-                                      {" "}
-                                      {project.name}{" "}
-                                    </span>
-                                    project and archive its data.
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel className="cursor-pointer">
-                                    Cancel
-                                  </AlertDialogCancel>
-                                  <AlertDialogAction
-                                    onClick={(e) => {
-                                      e.preventDefault();
-                                      e.stopPropagation();
-                                      confirmDelete(project.id);
-                                    }}
-                                    disabled={deletingProjectId === project.id}
-                                    className="cursor-pointer bg-red-600 text-white hover:bg-red-700"
-                                  >
-                                    {deletingProjectId === project.id ? (
-                                      <>
-                                        <Loader2 className="mr-2 size-4 animate-spin" />
-                                        Deleting...
-                                      </>
-                                    ) : (
-                                      "Delete Project"
-                                    )}
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          </div>
-                        )}
-                      </div>
+                        {project.name[0]?.toUpperCase()}
+                      </span>
+                      {open && <span className="truncate">{project.name}</span>}
                     </SidebarMenuButton>
+
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <SidebarMenuAction
+                          showOnHover
+                          aria-label={`Delete ${project.name}`}
+                          className="text-muted-foreground peer-hover/menu-button:text-muted-foreground right-2 w-7 cursor-pointer transition-opacity peer-data-[size=default]/menu-button:top-2 hover:bg-red-600/10 hover:text-red-600 dark:hover:bg-red-500/20 dark:hover:text-red-300"
+                        >
+                          <Trash2 />
+                        </SidebarMenuAction>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>
+                            Are you absolutely sure?
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This action cannot be undone. This will permanently
+                            delete the
+                            <span className="text-foreground font-semibold">
+                              {" "}
+                              {project.name}{" "}
+                            </span>
+                            project and archive its data.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel className="cursor-pointer">
+                            Cancel
+                          </AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={(e) => {
+                              // Stay open until the project is gone
+                              e.preventDefault();
+                              confirmDelete(project.id);
+                            }}
+                            disabled={deletingProjectId === project.id}
+                            className="cursor-pointer bg-red-600 text-white hover:bg-red-700"
+                          >
+                            {deletingProjectId === project.id ? (
+                              <>
+                                <Loader2 className="mr-2 size-4 animate-spin" />
+                                Deleting...
+                              </>
+                            ) : (
+                              "Delete Project"
+                            )}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </SidebarMenuItem>
                 );
               })}
 
               <SidebarMenuItem>
-                <Link href="/create-project">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className={cn(
-                      "cursor-pointer transition-all",
-                      open
-                        ? "mt-4 w-full justify-start gap-2"
-                        : "h-10 w-10 justify-center p-0",
-                    )}
-                  >
-                    <Plus className="size-4" />
-
-                    {open && "Create Project"}
-                  </Button>
-                </Link>
+                <SidebarMenuButton
+                  asChild
+                  tooltip="Create project"
+                  className={cn(projectRow, "text-muted-foreground")}
+                >
+                  <Link href="/create-project">
+                    <span
+                      className={cn(
+                        projectTile,
+                        "border-foreground/25 border border-dashed",
+                      )}
+                    >
+                      <Plus className="size-4" />
+                    </span>
+                    {open && <span>Create project</span>}
+                  </Link>
+                </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
