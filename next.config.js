@@ -15,6 +15,10 @@ const config = {
             {
                 protocol: "https",
                 hostname: "img.clerk.com",
+            },
+            {
+                protocol: "https",
+                hostname: "ui-avatars.com",
             }
         ],
     },

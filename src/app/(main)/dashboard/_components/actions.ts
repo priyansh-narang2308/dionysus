@@ -3,8 +3,10 @@
 import { streamText } from "ai"
 import { createGoogleGenerativeAI } from "@ai-sdk/google"
 import { createStreamableValue } from "@ai-sdk/rsc"
-import { fallbackModel, generateEmbedding, model } from "@/lib/gemini-integration"
+import { auth } from "@clerk/nextjs/server"
+import { generateEmbedding, modelsToTry, reportModelFailure } from "@/lib/gemini-integration"
 import { db } from "@/server/db"
+import { isProjectMember } from "@/server/lib/membership"
 
 const google = createGoogleGenerativeAI({
     apiKey: process.env.GEMINI_API_KEY,
@@ -13,6 +15,10 @@ const google = createGoogleGenerativeAI({
 export async function askQuestion(question: string, projectId: string) {
     if (!question.trim()) {
         throw new Error("Question cannot be empty")
+    }
+    const { userId } = await auth()
+    if (!userId || !(await isProjectMember(userId, projectId))) {
+        throw new Error("Project not found")
     }
     const stream = createStreamableValue<string>("")
 
@@ -62,7 +68,7 @@ export async function askQuestion(question: string, projectId: string) {
         `
 
             let answered = false
-            for (const name of [model, fallbackModel]) {
+            for (const name of modelsToTry()) {
                 // Move on if the model has not started answering in time
                 const abort = new AbortController()
                 const timer = setTimeout(() => abort.abort(), 15_000)
@@ -87,6 +93,7 @@ export async function askQuestion(question: string, projectId: string) {
                     clearTimeout(timer)
                 }
                 if (answered) break
+                reportModelFailure(name)
             }
             if (!answered) {
                 stream.update("The AI service is busy right now. Please try again in a minute.")

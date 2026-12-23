@@ -1,6 +1,8 @@
 import { z } from "zod";
-import { createTRPCRouter, protectedProcedure } from "../trpc";
+import { TRPCError } from "@trpc/server";
+import { createTRPCRouter, projectProcedure, protectedProcedure } from "../trpc";
 import { pullCommits } from "@/lib/github-fetch";
+import { parseGithubUrl } from "@/lib/github-url";
 import { checkCredits, indexGithubRepo } from "@/lib/github-loader-files";
 
 export const projectRouter = createTRPCRouter({
@@ -24,38 +26,51 @@ export const projectRouter = createTRPCRouter({
                 throw new Error("User not found")
             }
 
+            const { url: githubUrl } = parseGithubUrl(input.githubUrl)
             const currCredits = user.credits || 0
-            const fileCount = await checkCredits(input.githubUrl, input.githubToken)
+            const fileCount = await checkCredits(githubUrl, input.githubToken)
 
             if (currCredits < fileCount) {
                 throw new Error("Insufficient credits")
             }
 
-            const project = await ctx.db.project.create({
-                data: {
-                    name: input.name,
-                    githubUrl: input.githubUrl,
-                    userToProjects: {
-                        create: {
-                            userId: ctx.user.userId
-                        }
-                    }
+            const project = await ctx.db.$transaction(async (tx) => {
+                // Checked again here, so two projects created at once cannot overspend
+                const { count } = await tx.user.updateMany({
+                    where: { id: user.id, credits: { gte: fileCount } },
+                    data: { credits: { decrement: fileCount } }
+                })
+                if (count === 0) {
+                    throw new Error("Insufficient credits")
                 }
-            })
-            await ctx.db.user.update({
-                where: {
-                    id: ctx.user.userId
-                },
-                data: {
-                    credits: {
-                        decrement: fileCount //decrease it
+                return tx.project.create({
+                    data: {
+                        name: input.name,
+                        githubUrl,
+                        userToProjects: { create: { userId: user.id } }
                     }
-                }
+                })
             })
 
-            // loads alll docs and summary embeddingsj
-            await indexGithubRepo(project.id, input.githubUrl, input.githubToken)
-            await pullCommits(project.id)
+            try {
+                // loads all docs and summary embeddings
+                await indexGithubRepo(project.id, githubUrl, input.githubToken)
+            } catch (error) {
+                // Nothing usable was created, so remove it and give the credits back
+                await ctx.db.$transaction([
+                    ctx.db.sourceCodeEmbedding.deleteMany({ where: { projectId: project.id } }),
+                    ctx.db.userToProject.deleteMany({ where: { projectId: project.id } }),
+                    ctx.db.project.delete({ where: { id: project.id } }),
+                    ctx.db.user.update({
+                        where: { id: user.id },
+                        data: { credits: { increment: fileCount } }
+                    })
+                ])
+                throw error
+            }
+
+            // The dashboard fetches commits again, so a failure here can wait
+            await pullCommits(project.id, input.githubToken).catch(console.error)
             return project
         }),
     // Fetch all the projects from the database
@@ -73,21 +88,16 @@ export const projectRouter = createTRPCRouter({
         return projects
     }),
 
-    getTeamMembers: protectedProcedure.input(z.object({ projectId: z.string() })).query(async ({ ctx, input }) => {
+    getTeamMembers: projectProcedure.query(async ({ ctx, input }) => {
         return await ctx.db.userToProject.findMany({
             where: { projectId: input.projectId },
             include: {
-                user: true
+                user: { select: { firstName: true, lastName: true, imageUrl: true } }
             }
         })
     }),
 
-    getCommits: protectedProcedure
-        .input(
-            z.object({
-                projectId: z.string()
-            })
-        )
+    getCommits: projectProcedure
         .query(async ({ ctx, input }) => {
             await pullCommits(input.projectId).catch((error) => {
                 console.log(error)
@@ -110,8 +120,7 @@ export const projectRouter = createTRPCRouter({
             }))
         }),
 
-    archiveProject: protectedProcedure
-        .input(z.object({ projectId: z.string() }))
+    archiveProject: projectProcedure
         .mutation(async ({ ctx, input }) => {
             return await ctx.db.project.update({
                 where: { id: input.projectId },
@@ -121,16 +130,14 @@ export const projectRouter = createTRPCRouter({
             })
         }),
 
-    refreshCommits: protectedProcedure
-        .input(z.object({ projectId: z.string() }))
+    refreshCommits: projectProcedure
         .mutation(async ({ input }) => {
             return await pullCommits(input.projectId)
         }),
 
-    saveAnswer: protectedProcedure
+    saveAnswer: projectProcedure
         .input(
             z.object({
-                projectId: z.string(),
                 question: z.string(),
                 answer: z.string(),
                 filesReferences: z.array(z.object({
@@ -154,12 +161,7 @@ export const projectRouter = createTRPCRouter({
         }),
 
     //get the questions
-    getQuestions: protectedProcedure
-        .input(
-            z.object({
-                projectId: z.string()
-            })
-        )
+    getQuestions: projectProcedure
         .query(async ({ ctx, input }) => {
             const questions = await ctx.db.saveQuestion.findMany({
                 where: {
@@ -187,7 +189,7 @@ export const projectRouter = createTRPCRouter({
             }))
         }),
 
-    uploadMeeting: protectedProcedure.input(z.object({ projectId: z.string(), meetingUrl: z.string(), name: z.string() })).mutation(async ({ ctx, input }) => {
+    uploadMeeting: projectProcedure.input(z.object({ meetingUrl: z.string(), name: z.string() })).mutation(async ({ ctx, input }) => {
         const meeting = await ctx.db.meeting.create({
             data: {
                 projectId: input.projectId,
@@ -198,7 +200,7 @@ export const projectRouter = createTRPCRouter({
         return meeting
     }),
 
-    getMeetings: protectedProcedure.input(z.object({ projectId: z.string() })).query(async ({ ctx, input }) => {
+    getMeetings: projectProcedure.query(async ({ ctx, input }) => {
         const meetings = await ctx.db.meeting.findMany({
             where: {
                 projectId: input.projectId
@@ -214,21 +216,25 @@ export const projectRouter = createTRPCRouter({
     }),
 
     deleteMeeting: protectedProcedure.input(z.object({ meetingId: z.string() })).mutation(async ({ ctx, input }) => {
-        const meeting = await ctx.db.meeting.delete({
+        const { count } = await ctx.db.meeting.deleteMany({
             where: {
-                id: input.meetingId
+                id: input.meetingId,
+                project: { userToProjects: { some: { userId: ctx.user.userId } } }
             }
         })
-        return meeting
+        if (count === 0) {
+            throw new TRPCError({ code: "NOT_FOUND", message: "Meeting not found" })
+        }
     }),
 
     getMeetingById: protectedProcedure.input(z.object({ meetingId: z.string() })).query(async ({ ctx, input }) => {
-        const meeting = await ctx.db.meeting.findUnique({
+        const meeting = await ctx.db.meeting.findFirst({
             where: {
-                id: input.meetingId
+                id: input.meetingId,
+                project: { userToProjects: { some: { userId: ctx.user.userId } } }
             },
             include: {
-                issues: true
+                issues: { orderBy: { start: 'asc' } }
             }
         })
         return meeting

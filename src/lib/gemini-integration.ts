@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, type GenerateContentConfig } from "@google/genai";
 import type { Document } from "@langchain/core/documents";
 
 export const genAI = new GoogleGenAI({
@@ -12,11 +12,40 @@ export const fallbackModel = "gemini-flash-lite-latest";
 
 export const NO_SUMMARY = "No summary generated.";
 
+const BUSY_FOR_MS = 60_000;
+let mainModelBusyUntil = 0;
+
+/** The models to try, in order. Skips the main one for a minute after it fails. */
+export const modelsToTry = () =>
+    Date.now() < mainModelBusyUntil ? [fallbackModel] : [model, fallbackModel];
+
+export const reportModelFailure = (name: string) => {
+    if (name === model) mainModelBusyUntil = Date.now() + BUSY_FOR_MS;
+}
+
+/** Returns undefined when no model could answer. */
+export const generateText = async (prompt: string, config: GenerateContentConfig = {}) => {
+    for (const name of modelsToTry()) {
+        try {
+            const response = await genAI.models.generateContent({
+                model: name,
+                contents: prompt,
+                config: { ...config, httpOptions: { timeout: 20_000 } }
+            });
+            if (response.text) return response.text;
+        } catch (error) {
+            console.error(`${name} failed:`, error instanceof Error ? error.message : error);
+            reportModelFailure(name);
+        }
+    }
+    return undefined;
+}
+
+const MAX_DIFF_CHARS = 40_000;
+
 export const summariseCommitFromGemini = async (diff: string): Promise<string> => {
 
-    const response = await genAI.models.generateContent({
-        model,
-        contents: `You are an expert programmer, and you are trying to summarize a git diff.
+    const summary = await generateText(`You are an expert programmer, and you are trying to summarize a git diff.
 
 Reminders about the git diff format:
 
@@ -60,10 +89,9 @@ It is given only as an example of appropriate comments.
 
 Summarise the following git diff:
 
-${diff}`
-    });
+${diff.slice(0, MAX_DIFF_CHARS)}`);
 
-    return response.candidates?.[0]?.content?.parts?.[0]?.text ?? NO_SUMMARY;
+    return summary ?? NO_SUMMARY;
 };
 
 
@@ -84,34 +112,34 @@ ${code}
 ---
 SUMMARY:`;
 
-    for (const name of [model, fallbackModel]) {
-        try {
-            const response = await genAI.models.generateContent({
-                model: name,
-                contents: prompt,
-                config: { httpOptions: { timeout: 20_000 } }
-            });
-            const summary = response.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (summary) return summary;
-        } catch (error) {
-            console.log(`Error generating summary with ${name}`, error)
-        }
-    }
-    return NO_SUMMARY;
+    return (await generateText(prompt)) ?? NO_SUMMARY;
 }
 
 // Must match the vector(768) column in schema.prisma. The model returns 3072 by default.
 export const EMBEDDING_DIMENSIONS = 768;
 
+/** Waits and tries again when Gemini is rate limited or overloaded. */
+const withRetry = async <T>(run: () => Promise<T>, attempts = 4): Promise<T> => {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            return await run();
+        } catch (error) {
+            const status = (error as { status?: number }).status;
+            if (attempt >= attempts || (status !== 429 && status !== 503)) throw error;
+            await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** attempt));
+        }
+    }
+}
+
 export async function generateEmbedding(text: string): Promise<number[]> {
     if (!text.trim()) {
         throw new Error("Cannot create an embedding from empty text");
     }
-    const response = await genAI.models.embedContent({
+    const response = await withRetry(() => genAI.models.embedContent({
         model: "models/gemini-embedding-001",
         contents: [{ parts: [{ text }] }],
         config: { outputDimensionality: EMBEDDING_DIMENSIONS }
-    });
+    }));
 
     const values = response.embeddings?.[0]?.values ?? [];
     if (values.length !== EMBEDDING_DIMENSIONS) {
@@ -119,8 +147,3 @@ export async function generateEmbedding(text: string): Promise<number[]> {
     }
     return values;
 }
-
-// console.log(await generateEmbedding("HELLO WORLD"))
-
-// const models = await genAI.models.list();
-// console.log("Available models:", JSON.stringify(models, null, 2));

@@ -17,7 +17,7 @@ const springConfig = { stiffness: 120, damping: 14 }
 
 export default function TeamMembers() {
     const { projectId } = useProject()
-    const { data: members } = api.project.getTeamMembers.useQuery({ projectId })
+    const { data: members } = api.project.getTeamMembers.useQuery({ projectId }, { enabled: !!projectId })
 
     const [hoveredId, setHoveredId] = useState<string | number | null>(null)
 
@@ -63,7 +63,7 @@ export default function TeamMembers() {
                         member.user.imageUrl ??
                         `https://ui-avatars.com/api/?name=${encodeURIComponent(
                             name
-                        )}&background=random`
+                        )}&background=random&format=png`
 
                     return (
                         <div

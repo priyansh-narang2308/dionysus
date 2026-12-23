@@ -1,4 +1,4 @@
-import { db } from "@/server/db";
+import { fulfillCheckout } from "@/server/lib/fulfill-checkout";
 import { headers } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
@@ -25,42 +25,14 @@ export async function POST(req: NextRequest) {
     console.log(`[Stripe Webhook] Received event type: ${eventType}`)
 
     if (eventType === "checkout.session.completed") {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-        const session = event.data.object as Stripe.Checkout.Session
-        console.log("[Stripe Webhook] Full Session Object:", JSON.stringify(session, null, 2))
-
-        const credits = Number(session.metadata?.credits)
-        const userId = session.client_reference_id
-
-        console.log(`[Stripe Webhook] Extracted -> userId: ${userId}, credits: ${credits}`)
-
-        if (!userId || isNaN(credits)) {
-            console.error("[Stripe Webhook] Validation failed. Missing userId or credits.")
-            return NextResponse.json({ error: "Missing userId or credits" }, { status: 400 })
-        }
-
         try {
-            await db.stripeTransaction.create({
-                data: { userId, credits }
-            })
-            console.log(`[Stripe Webhook] Transaction record created in DB.`)
-
-            const updatedUser = await db.user.update({
-                where: { id: userId },
-                data: {
-                    credits: { increment: credits }
-                }
-            })
-            console.log(`[Stripe Webhook] User ${userId} credits updated. New balance: ${updatedUser.credits}`)
-            return NextResponse.json({ message: "Credits added successfully!" }, { status: 200 })
-        } catch (dbError) {
-            console.error("[Stripe Webhook] DB Error:", dbError)
-            return NextResponse.json({ error: "Database update failed" }, { status: 500 })
+            await fulfillCheckout(event.data.object)
+        } catch (error) {
+            // Stripe sends the event again after an error status
+            console.error("[Stripe Webhook] Could not add credits:", error)
+            return NextResponse.json({ error: "Could not add credits" }, { status: 500 })
         }
     }
-
-
-
 
     return NextResponse.json({ message: "Success" })
 }

@@ -33,11 +33,8 @@ const MeetingCard = () => {
   const uploadMeeting = api.project.uploadMeeting.useMutation()
 
   const processMeeting = useMutation({
-    mutationFn: async (data: { meetingUrl: string, projectId: string, meetingId: string }) => {
-      const { meetingUrl, projectId, meetingId } = data
+    mutationFn: async ({ meetingId }: { meetingId: string }) => {
       const respoknse = await axios.post("/api/process-meeting", {
-        meetingUrl,
-        projectId,
         meetingId
       })
       if (respoknse.status === 200) {
@@ -45,6 +42,9 @@ const MeetingCard = () => {
       }
       // eslint-disable-next-line @typescript-eslint/no-unsafe-return
       return respoknse.data
+    },
+    onError: () => {
+      toast.error("Could not process that meeting")
     }
   })
 
@@ -61,12 +61,7 @@ const MeetingCard = () => {
           onSuccess: (data) => {
             toast.success(`Meeting Uploaded and Recorded!`)
             router.push("/meetings")
-            // eslint-disable-next-line @typescript-eslint/no-floating-promises
-            processMeeting.mutateAsync({
-              meetingUrl: res[0]?.url ?? "",
-              projectId,
-              meetingId: data.id ?? ""
-            })
+            processMeeting.mutate({ meetingId: data.id })
           },
           onError: (error) => {
             console.error("Mutation error:", error)

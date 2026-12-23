@@ -1,11 +1,18 @@
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { UserButton } from "@clerk/nextjs"
+import { auth } from "@clerk/nextjs/server"
+import { redirect } from "next/navigation"
+import { ensureUser } from "@/server/lib/users"
 import AppSidebar from "./app-sidebar"
 
 
-const MainProtectedLayout = ({
+const MainProtectedLayout = async ({
     children,
 }: Readonly<{ children: React.ReactNode }>) => {
+    const { userId } = await auth()
+    if (!userId) redirect("/sign-in")
+    await ensureUser(userId)
+
     return (
         <SidebarProvider>
             <AppSidebar />

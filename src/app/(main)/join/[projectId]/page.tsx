@@ -1,6 +1,7 @@
 import { db } from '@/server/db'
 import { SignIn } from '@clerk/nextjs'
-import { auth, clerkClient } from '@clerk/nextjs/server'
+import { ensureUser } from '@/server/lib/users'
+import { auth } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import React from 'react'
 
@@ -43,26 +44,10 @@ const JoinPage = async ({ params }: Props) => {
   }
 
   try {
-    let dbUser = await db.user.findUnique({
-      where: { id: userId },
-    })
-
-    if (!dbUser) {
-      const client = await clerkClient()
-      const user = await client.users.getUser(userId)
-
-      dbUser = await db.user.create({
-        data: {
-          id: userId,
-          emailAddress: user.emailAddresses[0]?.emailAddress ?? '',
-          firstName: user.firstName ?? '',
-          lastName: user.lastName ?? '',
-        },
-      })
-    }
+    await ensureUser(userId)
 
     const project = await db.project.findUnique({
-      where: { id: projectId },
+      where: { id: projectId, deletedAt: null },
     })
 
     if (!project) {

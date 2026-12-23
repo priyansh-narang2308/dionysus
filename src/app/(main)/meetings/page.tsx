@@ -27,7 +27,7 @@ const MeetingsPage = () => {
 
     const { data: meetings, isLoading } = api.project.getMeetings.useQuery(
         { projectId },
-        { refetchInterval: 4000 }
+        { refetchInterval: 4000, enabled: !!projectId }
     )
 
     const deleteMeeting = api.project.deleteMeeting.useMutation({

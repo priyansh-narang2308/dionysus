@@ -2,6 +2,7 @@
 
 import { auth } from "@clerk/nextjs/server"
 import Stripe from "stripe"
+import { fulfillCheckout } from "@/server/lib/fulfill-checkout"
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
     apiVersion: "2026-02-25.clover",
@@ -12,6 +13,10 @@ export async function createCheckoutSession(credits: number) {
     const { userId } = await auth()
     if (!userId) {
         throw new Error("User not found")
+    }
+
+    if (!Number.isInteger(credits)) {
+        throw new Error("Credits must be a whole number")
     }
 
     const amount = Math.round((credits / 50) * 100)
@@ -37,7 +42,7 @@ export async function createCheckoutSession(credits: number) {
         ],
         customer_creation: "always",
         mode: "payment",
-        success_url: `${process.env.NEXT_PUBLIC_BASE_URL}/billing?success=true`,
+        success_url: `${process.env.NEXT_PUBLIC_BASE_URL}/billing?success=true&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${process.env.NEXT_PUBLIC_BASE_URL}/billing?cancel=true`,
         client_reference_id: userId.toString(),
         metadata: {
@@ -45,4 +50,15 @@ export async function createCheckoutSession(credits: number) {
         }
     })
     return session.url
+}
+
+/** Adds the credits when the buyer returns, without waiting for the webhook (which cannot reach localhost). */
+export async function confirmCheckout(sessionId: string) {
+    const { userId } = await auth()
+    const session = await stripe.checkout.sessions.retrieve(sessionId)
+    if (!userId || session.client_reference_id !== userId) {
+        throw new Error("Checkout session not found")
+    }
+    await fulfillCheckout(session)
+    return session.payment_status === "paid"
 }

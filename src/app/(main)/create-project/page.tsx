@@ -1,9 +1,10 @@
 "use client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import useProject from "@/hooks/use-project"
 import useRefetch from "@/hooks/use-refetch"
 import { api } from "@/trpc/react"
-import { Info, Loader2, Rocket, Search } from "lucide-react"
+import { Info, Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import React from 'react'
 import { useForm } from "react-hook-form"
@@ -27,10 +28,11 @@ const CreateNewProject = () => {
     const createProject = api.project.createProject.useMutation()
     const checkCredits = api.project.checkCredits.useMutation()
     const refetchProjects = useRefetch()
+    const { setProjectId } = useProject()
     const router = useRouter()
 
     const hasCheckedCredits = !!checkCredits.data
-    const insufficientCredits = hasCheckedCredits && (checkCredits.data.userCredits <= checkCredits.data.fileCount)
+    const insufficientCredits = hasCheckedCredits && (checkCredits.data.userCredits < checkCredits.data.fileCount)
 
     const onSubmit = (data: FormInput) => {
         if (hasCheckedCredits) {
@@ -43,11 +45,12 @@ const CreateNewProject = () => {
                 githubUrl: data.repoUrl,
                 githubToken: data.githubToken
             }, {
-                onSuccess: () => {
-
+                onSuccess: async (project) => {
                     toast.success("Project created successfully!")
+                    // The list has to include the new project before it can be selected
+                    await refetchProjects()
+                    setProjectId(project.id)
                     router.push("/dashboard")
-                    void refetchProjects()
                     reset()
                 },
                 onError: (error) => {
@@ -58,6 +61,10 @@ const CreateNewProject = () => {
             checkCredits.mutate({
                 githubUrl: data.repoUrl,
                 githubToken: data.githubToken
+            }, {
+                onError: (error) => {
+                    toast.error(error.message || "Could not check that repository")
+                }
             })
         }
     }
@@ -106,6 +113,8 @@ const CreateNewProject = () => {
                             <label className="text-sm font-medium px-1">GitHub Token <span className="text-[10px] text-muted-foreground">(Optional)</span></label>
                             <Input
                                 {...register("githubToken")}
+                                type="password"
+                                autoComplete="off"
                                 placeholder="Enter your GitHub personal access token"
                                 className="bg-background/50 border-border/50 focus:border-blue-500/50 transition-all"
                             />

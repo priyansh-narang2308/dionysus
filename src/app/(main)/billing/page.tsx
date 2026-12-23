@@ -3,10 +3,10 @@
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card"
-import { createCheckoutSession } from "@/lib/stripe"
+import { confirmCheckout, createCheckoutSession } from "@/lib/stripe"
 import { api } from "@/trpc/react"
 import { Info, CreditCard, Coins, Loader2, RefreshCcw } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { cn } from "@/lib/utils"
 
@@ -15,6 +15,24 @@ const BillingPage = () => {
         refetchOnWindowFocus: true
     })
     const { data: transactions } = api.project.getTransactions.useQuery()
+    const utils = api.useUtils()
+
+    // Coming back from Stripe: add the credits, then clean the URL so a refresh does not repeat this
+    useEffect(() => {
+        const sessionId = new URLSearchParams(window.location.search).get("session_id")
+        if (!sessionId) return
+        window.history.replaceState(null, "", "/billing")
+        confirmCheckout(sessionId)
+            .then(async (paid) => {
+                if (!paid) return toast.info("Your payment is still being processed.")
+                await Promise.all([
+                    utils.project.getUserCredits.invalidate(),
+                    utils.project.getTransactions.invalidate(),
+                ])
+                toast.success("Payment received. Your credits have been added.")
+            })
+            .catch(() => toast.error("Could not confirm the payment. Refresh in a minute to check your balance."))
+    }, [utils])
 
     const [creditsToBuy, setCreditsToBuy] = useState([100])
     const [loading, setLoading] = useState(false)

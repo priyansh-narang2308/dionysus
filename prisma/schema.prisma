@@ -96,6 +96,8 @@ model GithubCommits {
 
     // The AI Summary
     commitSummary String
+
+    @@unique([projectId, commitHash])
 }
 
 model SaveQuestion {
@@ -141,7 +143,7 @@ model Issue {
     updatedAt DateTime @updatedAt
 
     meetingId String
-    meeting   Meeting @relation(fields: [meetingId], references: [id])
+    meeting   Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
 
     start    String
     end      String
@@ -166,4 +168,7 @@ model StripeTransaction {
     user   User   @relation(fields: [userId], references: [id])
 
     credits Int
+
+    // Stops one payment from being credited twice
+    stripeSessionId String @unique
 }

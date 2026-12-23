@@ -8,9 +8,11 @@
  */
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
-import { ZodError } from "zod";
+
+import { z, ZodError } from "zod";
 
 import { db } from "../db";
+import { isProjectMember } from "../lib/membership";
 import { auth } from "@clerk/nextjs/server";
 
 /**
@@ -121,3 +123,13 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
  */
 export const publicProcedure = t.procedure.use(timingMiddleware);
 export const protectedProcedure = t.procedure.use(isAuthenticated).use(timingMiddleware)
+
+/** For anything that belongs to a project: only its members get through. */
+export const projectProcedure = protectedProcedure
+  .input(z.object({ projectId: z.string() }))
+  .use(async ({ ctx, input, next }) => {
+    if (!(await isProjectMember(ctx.user.userId, input.projectId))) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Project not found" });
+    }
+    return next();
+  });

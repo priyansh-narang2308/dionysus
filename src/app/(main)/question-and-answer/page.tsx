@@ -27,7 +27,7 @@ const QuestionAndAnswer = () => {
 
     const { data: questions } = api.project.getQuestions.useQuery({
         projectId
-    })
+    }, { enabled: !!projectId })
 
     const question = questions?.[questionIndex]
 

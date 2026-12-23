@@ -3,6 +3,7 @@ import type { Document } from "@langchain/core/documents";
 import { summarizeCode, generateEmbedding, NO_SUMMARY } from "./gemini-integration";
 import { db } from "@/server/db";
 import { Octokit } from "octokit";
+import { parseGithubUrl, resolveGithubToken } from "./github-url";
 
 // No longer using recursive getFileCount to avoid rate limits
 // Using Git Tree API instead in checkCredits
@@ -12,21 +13,10 @@ export const checkCredits = async (githubUrl: string, githubToken?: string) => {
     console.log("Checking credits for:", githubUrl)
 
     const octoKit = new Octokit({
-        auth: githubToken === "" ? undefined : githubToken
+        auth: resolveGithubToken(githubToken)
     })
 
-    // Robust URL parsing: handles https://github.com/owner/repo or owner/repo or with .git/trailing slash
-    const cleanUrl = githubUrl.replace(/\/$/, "").replace(/\.git$/, "")
-    const urlParts = cleanUrl.split("/")
-
-    const githubRepo = urlParts.pop()
-    const githubOwner = urlParts.pop()
-
-    console.log(`Extracted - Owner: ${githubOwner}, Repo: ${githubRepo}`)
-
-    if (!githubOwner || !githubRepo) {
-        throw new Error("Invalid github url. Please provide a valid GitHub repository URL.")
-    }
+    const { owner: githubOwner, repo: githubRepo } = parseGithubUrl(githubUrl)
 
     try {
         // First, get the default branch (usually main or master)
@@ -61,10 +51,14 @@ export const checkCredits = async (githubUrl: string, githubToken?: string) => {
 }
 
 export const loadGithubRepo = async (githubUrl: string, githubToken?: string) => {
-    const loader = new GithubRepoLoader(githubUrl, {
-        accessToken: githubToken ?? "",
-        branch: "main",
-        ignoreFiles: ["package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lockb", "Cargo.lock", "go.sum", "composer.lock", "Gemfile.lock", "Pipfile.lock", "poetry.lock"],
+    const { owner, repo, url } = parseGithubUrl(githubUrl)
+    const accessToken = resolveGithubToken(githubToken)
+    const { data } = await new Octokit({ auth: accessToken }).rest.repos.get({ owner, repo })
+
+    const loader = new GithubRepoLoader(url, {
+        accessToken: accessToken ?? "",
+        branch: data.default_branch,
+        ignoreFiles: ["package-lock.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "bun.lockb", "Cargo.lock", "go.sum", "composer.lock", "Gemfile.lock", "Pipfile.lock", "poetry.lock"],
         recursive: true, //to see all
         unknown: "warn",
         maxConcurrency: 5
@@ -74,22 +68,27 @@ export const loadGithubRepo = async (githubUrl: string, githubToken?: string) =>
     return docs;
 }
 
+const CONCURRENT_FILES = 4;
+
 export const indexGithubRepo = async (projectId: string, githubUrl: string, githubToken?: string) => {
     const docs = (await loadGithubRepo(githubUrl, githubToken)).filter(doc => doc.pageContent.trim());
     let indexed = 0;
 
-    // One file at a time to stay under the Gemini rate limits
-    for (const doc of docs) {
-        const fileName = (doc.metadata.source as string) ?? "unknown";
-        try {
-            await indexFile(projectId, fileName, doc);
-            indexed++;
-        } catch (error) {
-            // One bad file should not stop the rest of the repository
-            console.error(`Failed to index ${fileName}:`, error);
+    // A few at a time: quick enough for one request, without hitting the Gemini rate limits
+    const queue = [...docs];
+    const worker = async () => {
+        for (let doc = queue.shift(); doc; doc = queue.shift()) {
+            const fileName = (doc.metadata.source as string) ?? "unknown";
+            try {
+                await indexFile(projectId, fileName, doc);
+                indexed++;
+            } catch (error) {
+                // One bad file should not stop the rest of the repository
+                console.error(`Failed to index ${fileName}:`, error);
+            }
         }
-        await new Promise(resolve => setTimeout(resolve, 300));
-    }
+    };
+    await Promise.all(Array.from({ length: CONCURRENT_FILES }, worker));
 
     console.log(`Indexed ${indexed} of ${docs.length} files for project ${projectId}`);
     if (docs.length > 0 && indexed === 0) {

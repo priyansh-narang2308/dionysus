@@ -13,7 +13,7 @@ const CommitLogComponent = () => {
     const utils = api.useUtils()
     const { data: commits, isLoading } = api.project.getCommits.useQuery({
         projectId: projectId,
-    })
+    }, { enabled: !!projectId })
 
     const refreshCommits = api.project.refreshCommits.useMutation({
         onSuccess: () => {

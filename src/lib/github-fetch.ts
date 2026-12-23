@@ -2,9 +2,10 @@ import { db } from "@/server/db";
 import { Octokit } from "octokit";
 import axios from "axios"
 import { summariseCommitFromGemini } from "./gemini-integration";
+import { parseGithubUrl, resolveGithubToken } from "./github-url";
 
-export const octokit = new Octokit({
-    auth: process.env.GITHUB_TOKEN,
+const createOctokit = (githubToken?: string) => new Octokit({
+    auth: resolveGithubToken(githubToken),
 });
 
 type ResponseType = {
@@ -15,13 +16,10 @@ type ResponseType = {
     commitDate: string;
 }
 
-export const getCommitHashes = async (githubUrl: string): Promise<ResponseType[]> => {
-    const [owner, repo] = githubUrl.replace("https://github.com/", "").split("/");
-    if (!owner || !repo) {
-        throw new Error("Invalid github url");
-    }
+export const getCommitHashes = async (githubUrl: string, githubToken?: string): Promise<ResponseType[]> => {
+    const { owner, repo } = parseGithubUrl(githubUrl)
 
-    const { data } = await octokit.rest.repos.listCommits({
+    const { data } = await createOctokit(githubToken).rest.repos.listCommits({
         owner,
         repo,
     });
@@ -40,15 +38,15 @@ export const getCommitHashes = async (githubUrl: string): Promise<ResponseType[]
     }));
 }
 
-export const pullCommits = async (projectId: string) => {
+export const pullCommits = async (projectId: string, githubToken?: string) => {
     const { githubUrl } = await fetchProjectGithubUrl(projectId)
-    const commitHashes = await getCommitHashes(githubUrl)
+    const commitHashes = await getCommitHashes(githubUrl, githubToken)
     // get the most updated 15 comits and compare with the daabse have we read that or not as we dont want summary for all commits
     const unprocessedCommits = await filterUnprocessedCommits(projectId, commitHashes)
 
     // For the AI
     const summaryResponse = await Promise.allSettled(unprocessedCommits.map(commit => {
-        return summariseCommit(githubUrl, commit.commitHash)
+        return summariseCommit(githubUrl, commit.commitHash, githubToken)
     }))
     const summaries = summaryResponse.map((response) => {
         if (response.status === "fulfilled") {
@@ -60,8 +58,8 @@ export const pullCommits = async (projectId: string) => {
 
     // To save in databse
     const commits = await db.githubCommits.createMany({
+        skipDuplicates: true, // two open tabs can fetch the same commits
         data: summaries.map((summary, index) => {
-            console.log(`processing commit: ${index}`)
             return {
                 projectId,
                 commitHash: unprocessedCommits[index]?.commitHash ?? "",
@@ -78,14 +76,27 @@ export const pullCommits = async (projectId: string) => {
 }
 
 // fetch it from AI
-async function summariseCommit(githubUrl: string, commitHash: string) {
-    // get the diff and pass it into ai
-    const { data } = await axios.get<string>(`${githubUrl}/commit/${commitHash}.diff`, {
-        headers: {
-            Accept: `application/vnd.github.v3.diff`,
-        }
-    })
-    return await summariseCommitFromGemini(data) || "No summary generated"
+async function summariseCommit(githubUrl: string, commitHash: string, githubToken?: string) {
+    return summariseCommitFromGemini(await fetchDiff(githubUrl, commitHash, githubToken))
+}
+
+async function fetchDiff(githubUrl: string, commitHash: string, githubToken?: string) {
+    if (githubToken) {
+        // Private repositories need the API. Public ones use the website, which has no hourly limit.
+        const { data } = await createOctokit(githubToken).rest.repos.getCommit({
+            ...ownerAndRepo(githubUrl),
+            ref: commitHash,
+            mediaType: { format: "diff" },
+        })
+        return data as unknown as string
+    }
+    const { data } = await axios.get<string>(`${githubUrl}/commit/${commitHash}.diff`)
+    return data
+}
+
+const ownerAndRepo = (githubUrl: string) => {
+    const { owner, repo } = parseGithubUrl(githubUrl)
+    return { owner, repo }
 }
 
 // Fetch project github url
@@ -118,9 +129,3 @@ async function filterUnprocessedCommits(projectId: string, commitHashes: Respons
     })
     return unprocessedCommits
 }
-
-// await pullCommits("07f9e84f-d583-43fa-82df-0b5bdffbb926").then(() => {
-//     console.log()
-// }).catch((error) => {
-//     console.log(error)
-// })

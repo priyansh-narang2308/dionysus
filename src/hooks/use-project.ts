@@ -6,19 +6,20 @@ import { useLocalStorage } from "usehooks-ts"
 const useProject = () => {
 
     const { data: projects } = api.project.getProjects.useQuery()
-    const [projectId, setProjectId] = useLocalStorage("dionysus-projectId", "")
+    const [savedId, setProjectId] = useLocalStorage("dionysus-projectId", "")
 
-    const project = projects?.find(project => project.id === projectId)
+    const project = projects?.find(project => project.id === savedId)
 
+    // The saved project may have been archived, or belong to another database
     useEffect(() => {
-        if (!projectId && projects?.[0]) {
+        if (projects?.[0] && !project) {
             setProjectId(projects[0].id)
         }
-    }, [projects, projectId, setProjectId])
+    }, [projects, project, setProjectId])
 
     return {
         projects,
-        projectId,
+        projectId: project?.id ?? "",
         setProjectId,
         project
     }
