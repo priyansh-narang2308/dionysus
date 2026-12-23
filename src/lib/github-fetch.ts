@@ -8,6 +8,9 @@ const createOctokit = (githubToken?: string) => new Octokit({
     auth: resolveGithubToken(githubToken),
 });
 
+/** The most GitHub returns in one request. Older commits are left out. */
+const MAX_COMMITS = 100;
+
 type ResponseType = {
     commitHash: string;
     commitMessage: string;
@@ -22,14 +25,14 @@ export const getCommitHashes = async (githubUrl: string, githubToken?: string): 
     const { data } = await createOctokit(githubToken).rest.repos.listCommits({
         owner,
         repo,
+        per_page: MAX_COMMITS,
     });
 
     const sortedCommits = data.sort((a, b) => {
         return new Date(b.commit.author?.date ?? "").getTime() - new Date(a.commit.author?.date ?? "").getTime();
     });
 
-    // Give the first 10 commits
-    return sortedCommits.slice(0, 10).map((commit) => ({
+    return sortedCommits.map((commit) => ({
         commitHash: commit.sha,
         commitMessage: commit.commit.message ?? "",
         commitAuthorName: commit.commit?.author?.name ?? "",
@@ -38,61 +41,61 @@ export const getCommitHashes = async (githubUrl: string, githubToken?: string): 
     }));
 }
 
+/** Saves the commits that are new and returns how many. fillMissingCommitSummaries writes their summaries. */
 export const pullCommits = async (projectId: string, githubToken?: string) => {
     const { githubUrl } = await fetchProjectGithubUrl(projectId)
-    const commitHashes = await getCommitHashes(githubUrl, githubToken)
-    // get the most updated 15 comits and compare with the daabse have we read that or not as we dont want summary for all commits
-    const unprocessedCommits = await filterUnprocessedCommits(projectId, commitHashes)
+    const commits = await getCommitHashes(githubUrl, githubToken)
 
-    const summaries = await summariseCommits(githubUrl, unprocessedCommits.map(commit => commit.commitHash), githubToken)
-
-    // To save in databse
-    const commits = await db.githubCommits.createMany({
-        skipDuplicates: true, // two open tabs can fetch the same commits
-        data: summaries.map((summary, index) => {
-            return {
-                projectId,
-                commitHash: unprocessedCommits[index]?.commitHash ?? "",
-                commitMessage: unprocessedCommits[index]?.commitMessage ?? "",
-                commitAuthorName: unprocessedCommits[index]?.commitAuthorName ?? "",
-                commitAuthorAvatar: unprocessedCommits[index]?.commitAuthorAvatar ?? "",
-                commitDate: new Date(unprocessedCommits[index]?.commitDate ?? ""),
-                commitSummary: summary
-            }
-        })
+    const { count } = await db.githubCommits.createMany({
+        skipDuplicates: true, // already saved
+        data: commits.map((commit) => ({
+            ...commit,
+            projectId,
+            commitDate: new Date(commit.commitDate),
+            commitSummary: ""
+        }))
     })
-
-    return commits
+    return count
 }
 
-/** An empty summary means it could not be written yet. fillMissingCommitSummaries tries those again. */
+/** One summary for each commit, in the same order. Undefined when it could not be written. */
 async function summariseCommits(githubUrl: string, hashes: string[], githubToken?: string) {
-    const diffs = await Promise.all(hashes.map(hash => fetchDiff(githubUrl, hash, githubToken).catch(() => "")))
-    const readable = diffs.flatMap((diff, i) => diff.trim() ? [i] : [])
-    const summaries = hashes.map(() => "")
-    for (let start = 0; start < readable.length; start += BATCH_SIZE) {
-        const batch = readable.slice(start, start + BATCH_SIZE)
-        const written = await summariseDiffs(batch.map(i => diffs[i]!))
-        batch.forEach((i, n) => { summaries[i] = written[n] ?? "" })
-    }
+    const diffs = await Promise.all(hashes.map(hash => fetchDiff(githubUrl, hash, githubToken).catch(() => undefined)))
+    const readable = diffs.flatMap((diff, i) => diff?.trim() ? [i] : [])
+    const written = await summariseDiffs(readable.map(i => diffs[i]!))
+
+    // A merge can have an empty diff, which is not a failure
+    const summaries: (string | undefined)[] = diffs.map(diff => diff === undefined ? undefined : diff.trim() ? undefined : "* No file changes")
+    readable.forEach((i, n) => { summaries[i] = written[n] })
     return summaries
 }
 
-export const fillMissingCommitSummaries = async (projectId: string) => {
-    const commits = await db.githubCommits.findMany({
-        where: { projectId, commitSummary: { in: ["", NO_SUMMARY] } },
-        orderBy: { commitDate: "desc" },
-        take: 10
-    })
-    if (commits.length === 0) return { missing: 0, updated: 0 }
-
+/** Newest first, one batch at a time, so the summaries appear as they are written. */
+export const fillMissingCommitSummaries = async (projectId: string, githubToken?: string) => {
     const { githubUrl } = await fetchProjectGithubUrl(projectId)
-    const summaries = await summariseCommits(githubUrl, commits.map(commit => commit.commitHash))
-    const updates = commits.flatMap((commit, i) => summaries[i]
-        ? [db.githubCommits.update({ where: { id: commit.id }, data: { commitSummary: summaries[i] } })]
-        : [])
-    await db.$transaction(updates)
-    return { missing: commits.length, updated: updates.length }
+    const tried: string[] = []
+    let updated = 0
+
+    while (true) {
+        const commits = await db.githubCommits.findMany({
+            where: { projectId, commitSummary: { in: ["", NO_SUMMARY] }, id: { notIn: tried } },
+            orderBy: { commitDate: "desc" },
+            take: BATCH_SIZE
+        })
+        if (commits.length === 0) break
+        tried.push(...commits.map(commit => commit.id))
+
+        const summaries = await summariseCommits(githubUrl, commits.map(commit => commit.commitHash), githubToken)
+        const updates = commits.flatMap((commit, i) => summaries[i]
+            ? [db.githubCommits.update({ where: { id: commit.id }, data: { commitSummary: summaries[i] } })]
+            : [])
+        await db.$transaction(updates)
+        updated += updates.length
+
+        // GitHub or Gemini is not answering, so the next batch would fail too
+        if (updates.length === 0) break
+    }
+    return { missing: tried.length, updated }
 }
 
 async function fetchDiff(githubUrl: string, commitHash: string, githubToken?: string) {
@@ -129,18 +132,4 @@ async function fetchProjectGithubUrl(projectId: string) {
         throw new Error("Project not found")
     }
     return { project, githubUrl: project?.githubUrl }
-}
-
-async function filterUnprocessedCommits(projectId: string, commitHashes: ResponseType[]) {
-    const processedCommits = await db.githubCommits.findMany({
-        where: {
-            projectId
-        }
-    })
-
-    // Only see the commits not processed from the processed 
-    const unprocessedCommits = commitHashes.filter((commit) => {
-        return !processedCommits.some((processedCommit) => processedCommit.commitHash === commit.commitHash)
-    })
-    return unprocessedCommits
 }

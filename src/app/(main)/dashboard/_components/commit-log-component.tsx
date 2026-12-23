@@ -14,16 +14,26 @@ import useProject from "@/hooks/use-project";
 import { api } from "@/trpc/react";
 import { formatDistanceToNow } from "date-fns";
 import { GitCommitHorizontal, RefreshCw } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { CommitSummary } from "./commit-summary";
+
+const FIRST_SHOWN = 10;
 
 const CommitLog = () => {
   const { projectId, project } = useProject();
   const utils = api.useUtils();
   const { data: commits, isLoading } = api.project.getCommits.useQuery(
     { projectId },
-    { enabled: !!projectId },
+    {
+      enabled: !!projectId,
+      // Summaries are written in the background, so show them as they arrive
+      refetchInterval: ({ state }) =>
+        state.data?.some(({ commitSummary }) => !commitSummary) ? 5000 : false,
+    },
   );
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll ? commits : commits?.slice(0, FIRST_SHOWN);
 
   const refreshCommits = api.project.refreshCommits.useMutation({
     // Waits for the list, so the icon spins until the new commits are in it
@@ -36,7 +46,14 @@ const CommitLog = () => {
   return (
     <section>
       <div className="mb-3 flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold tracking-tight">Recent commits</h2>
+        <h2 className="text-lg font-semibold tracking-tight">
+          Commits
+          {!!commits?.length && (
+            <span className="text-muted-foreground ml-2 text-sm font-normal tabular-nums">
+              {commits.length}
+            </span>
+          )}
+        </h2>
         <Button
           variant="ghost"
           size="sm"
@@ -83,7 +100,7 @@ const CommitLog = () => {
         </Empty>
       ) : (
         <ol className="bg-card divide-y rounded-xl border">
-          {commits.map((commit) => {
+          {visible?.map((commit) => {
             const date = new Date(commit.commitDate);
             return (
               <li key={commit.id} className="flex gap-4 p-5">
@@ -121,13 +138,24 @@ const CommitLog = () => {
                     <CommitSummary summary={commit.commitSummary} />
                   ) : (
                     <p className="text-muted-foreground mt-2 text-sm italic">
-                      The summary is not ready yet.
+                      Waiting for a summary
                     </p>
                   )}
                 </div>
               </li>
             );
           })}
+          {!showAll && commits.length > FIRST_SHOWN && (
+            <li className="p-2">
+              <Button
+                variant="ghost"
+                className="text-muted-foreground w-full"
+                onClick={() => setShowAll(true)}
+              >
+                Show all {commits.length} commits
+              </Button>
+            </li>
+          )}
         </ol>
       )}
     </section>

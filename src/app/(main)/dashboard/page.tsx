@@ -96,7 +96,7 @@ const Dashboard = () => {
         <MeetingCard />
       </div>
 
-      <CommitLog />
+      <CommitLog key={project.id} />
     </div>
   );
 };

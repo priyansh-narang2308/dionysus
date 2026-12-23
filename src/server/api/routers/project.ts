@@ -7,6 +7,8 @@ import { pullCommits } from "@/lib/github-fetch";
 import { parseGithubUrl } from "@/lib/github-url";
 import { checkCredits, indexGithubRepo } from "@/lib/github-loader-files";
 
+const lastPulled = new Map<string, number>()
+
 export const projectRouter = createTRPCRouter({
     createProject: protectedProcedure
         .input(
@@ -76,6 +78,7 @@ export const projectRouter = createTRPCRouter({
 
             // The dashboard fetches commits again, so a failure here can wait
             await pullCommits(project.id, input.githubToken).catch(console.error)
+            after(() => fillMissingSummaries(project.id, { hasNew: true, githubToken: input.githubToken }))
             return project
         }),
     // Zero until the project exists, and for anyone who is not a member
@@ -114,10 +117,16 @@ export const projectRouter = createTRPCRouter({
 
     getCommits: projectProcedure
         .query(async ({ ctx, input }) => {
-            await pullCommits(input.projectId).catch((error) => {
-                console.log(error)
-            })
-            after(() => fillMissingSummaries(input.projectId))
+            // The page asks often while summaries are being written. GitHub is asked once a minute.
+            let newCommits = 0
+            if (Date.now() - (lastPulled.get(input.projectId) ?? 0) > 60_000) {
+                lastPulled.set(input.projectId, Date.now())
+                newCommits = await pullCommits(input.projectId).catch((error) => {
+                    console.error("Could not fetch commits:", error)
+                    return 0
+                })
+            }
+            after(() => fillMissingSummaries(input.projectId, { hasNew: newCommits > 0 }))
             const commits = await ctx.db.githubCommits.findMany({
                 where: {
                     projectId: input.projectId
@@ -148,7 +157,9 @@ export const projectRouter = createTRPCRouter({
 
     refreshCommits: projectProcedure
         .mutation(async ({ input }) => {
-            return await pullCommits(input.projectId)
+            const newCommits = await pullCommits(input.projectId)
+            after(() => fillMissingSummaries(input.projectId, { hasNew: newCommits > 0 }))
+            return newCommits
         }),
 
     saveAnswer: projectProcedure
