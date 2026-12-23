@@ -20,7 +20,7 @@ function msToTime(ms: number) {
 const chaptersSchema = z
   .array(
     z.object({
-      firstParagraph: z.number().int(),
+      firstSentence: z.number().int(),
       gist: z.string(),
       headline: z.string(),
       summary: z.string(),
@@ -41,26 +41,27 @@ export const processMeeting = async (meetingUrl: string) => {
     throw new Error("No transcript found: The audio might be silent or have no speech.");
   }
 
-  const { paragraphs } = await client.transcripts.paragraphs(transcript.id);
-  return splitIntoChapters(paragraphs);
+  // Sentences, not paragraphs: one paragraph can cover several topics, which would share its times
+  const { sentences } = await client.transcripts.sentences(transcript.id);
+  return splitIntoChapters(sentences);
 };
 
-type Paragraph = { text: string; start: number; end: number };
+type Sentence = { text: string; start: number; end: number };
 
 // AssemblyAI no longer offers chapters, so Gemini finds where each topic starts.
-// It only picks paragraph numbers: the times always come from the recording.
-const splitIntoChapters = async (paragraphs: Paragraph[]) => {
+// It only picks sentence numbers: the times always come from the recording.
+const splitIntoChapters = async (sentences: Sentence[]) => {
   const response = await generateText(
     `Split this meeting transcript into chapters, one per topic, in order. A short meeting may have only one.
 Return a JSON array. Each item has:
-- "firstParagraph": the number of the paragraph where the chapter starts. The first chapter starts at 0.
+- "firstSentence": the number of the sentence where the chapter starts. The first chapter starts at 0.
 - "gist": the topic in 2 to 5 words
 - "headline": one sentence
 - "summary": two or three sentences with any decisions and next steps
 Use only what is said in the transcript.
 
 TRANSCRIPT:
-${paragraphs.map((p, i) => `[${i}] ${p.text}`).join("\n")}`,
+${sentences.map((p, i) => `[${i}] ${p.text}`).join("\n")}`,
     { responseMimeType: "application/json" },
   );
   if (!response) {
@@ -69,15 +70,17 @@ ${paragraphs.map((p, i) => `[${i}] ${p.text}`).join("\n")}`,
 
   const chapters = chaptersSchema
     .parse(JSON.parse(response))
-    .filter((c) => c.firstParagraph >= 0 && c.firstParagraph < paragraphs.length)
-    .sort((a, b) => a.firstParagraph - b.firstParagraph);
+    .filter((c) => c.firstSentence >= 0 && c.firstSentence < sentences.length)
+    .sort((a, b) => a.firstSentence - b.firstSentence)
+    // Two chapters cannot start at the same place
+    .filter((c, i, all) => c.firstSentence !== all[i - 1]?.firstSentence);
 
-  return chapters.map(({ firstParagraph, ...chapter }, i) => {
-    const nextStart = chapters[i + 1]?.firstParagraph ?? paragraphs.length;
-    const last = paragraphs[Math.max(firstParagraph, nextStart - 1)]!;
+  return chapters.map(({ firstSentence, ...chapter }, i) => {
+    const nextStart = chapters[i + 1]?.firstSentence ?? sentences.length;
+    const last = sentences[nextStart - 1]!;
     return {
       ...chapter,
-      start: msToTime(paragraphs[firstParagraph]!.start),
+      start: msToTime(sentences[firstSentence]!.start),
       end: msToTime(last.end),
     };
   });
