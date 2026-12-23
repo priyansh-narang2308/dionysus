@@ -1,94 +1,100 @@
-"use client"
+"use client";
 
-import React, { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import useProject from '@/hooks/use-project'
-import useRefetch from '@/hooks/use-refetch'
-import { api } from '@/trpc/react'
-import { toast } from 'sonner'
-import { useRouter } from 'next/navigation'
-import { Loader2, Archive } from 'lucide-react'
 import {
-    AlertDialog,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import useProject from "@/hooks/use-project";
+import useRefetch from "@/hooks/use-refetch";
+import { api } from "@/trpc/react";
+import { Archive, Loader2, MoreHorizontal } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 
-const ArchiveButton = () => {
-    const [isOpen, setIsOpen] = useState(false)
-    const { projects, projectId, setProjectId } = useProject()
-    const refetch = useRefetch()
-    const router = useRouter()
+/** Holds the actions that are needed rarely, away from the everyday ones. */
+const ProjectMenu = () => {
+  const [confirming, setConfirming] = useState(false);
+  const { projects, project, projectId, setProjectId } = useProject();
+  const refetch = useRefetch();
+  const router = useRouter();
 
-    const archiveProject = api.project.archiveProject.useMutation({
-        onSuccess: async () => {
-            toast.success("Project archived successfully")
-            await refetch()
-            setIsOpen(false)
+  const archiveProject = api.project.archiveProject.useMutation({
+    onSuccess: async () => {
+      toast.success("Project archived");
+      await refetch();
+      setConfirming(false);
 
-            const nextProject = projects?.find(p => p.id !== projectId)
-            if (nextProject) {
-                setProjectId(nextProject.id)
-            } else {
-                router.push("/create-project")
-            }
-        },
-        onError: () => {
-            toast.error("Failed to archive project")
-        }
-    })
+      const nextProject = projects?.find((p) => p.id !== projectId);
+      if (nextProject) {
+        setProjectId(nextProject.id);
+      } else {
+        router.push("/create-project");
+      }
+    },
+    onError: () => {
+      toast.error("Could not archive the project. Please try again.");
+    },
+  });
 
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="Project options">
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem
+            variant="destructive"
+            className="cursor-pointer"
+            onSelect={() => setConfirming(true)}
+          >
+            <Archive />
+            Archive project
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
 
-    const handleArchive = () => {
-        archiveProject.mutate({ projectId })
-    }
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Archive {project?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It will disappear from the project list for everyone on the team.
+              There is no way to bring it back from the app yet.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={archiveProject.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              variant="destructive"
+              disabled={archiveProject.isPending}
+              onClick={() => archiveProject.mutate({ projectId })}
+            >
+              {archiveProject.isPending && <Loader2 className="animate-spin" />}
+              {archiveProject.isPending ? "Archiving" : "Archive project"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+};
 
-    return (
-        <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-            <AlertDialogTrigger asChild>
-                <Button variant="destructive" className="gap-2 cursor-pointer">
-                    <Archive className="h-4 w-4" />
-                    Archive Project
-                </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        This action will move the project to your archives. You can restore it later from your settings, but it will no longer appear in your projects section.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel disabled={archiveProject.isPending} className='cursor-pointer'>
-                        Cancel
-                    </AlertDialogCancel>
-                    <Button
-                        variant={"destructive"}
-                        className='cursor-pointer'
-                        disabled={archiveProject.isPending}
-                        onClick={(e) => {
-                            e.preventDefault()
-                            handleArchive()
-                        }}
-                    >
-                        {archiveProject.isPending ? (
-                            <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                Archiving...
-                            </>
-                        ) : (
-                            "Archive Project"
-                        )}
-                    </Button>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
-    )
-}
-
-export default ArchiveButton
+export default ProjectMenu;

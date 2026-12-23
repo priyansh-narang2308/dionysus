@@ -55,16 +55,24 @@ const CodeReference = ({ files }: { files: FileReference[] }) => {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 gap-1 overflow-x-auto border-b px-4 py-2.5 [scrollbar-width:thin]">
+      <div className="flex shrink-0 gap-1 overflow-x-auto border-b px-4 py-2.5">
         {files.map(({ fileName }) => (
           <button
             key={fileName}
             type="button"
             title={fileName}
             aria-pressed={fileName === file.fileName}
-            onClick={() => setSelected(fileName)}
+            onClick={({ currentTarget }) => {
+              setSelected(fileName);
+              // Brings the next files into view, as there is no scrollbar to drag
+              currentTarget.scrollIntoView({
+                behavior: "smooth",
+                block: "nearest",
+                inline: "center",
+              });
+            }}
             className={cn(
-              "focus-visible:ring-ring/50 shrink-0 rounded-md px-3 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px]",
+              "focus-visible:ring-ring/50 shrink-0 cursor-pointer rounded-md px-3 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px]",
               fileName === file.fileName
                 ? "bg-blue-600/10 text-blue-700 dark:bg-blue-400/15 dark:text-blue-200"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",

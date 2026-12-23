@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Textarea } from "@/components/ui/textarea"
 import useProject from "@/hooks/use-project"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { askQuestion } from "./actions"
 import { readStreamableValue } from "@ai-sdk/rsc"
 
@@ -14,7 +14,11 @@ import { Check, Loader2, Save } from "lucide-react"
 import { api } from "@/trpc/react"
 import { toast } from "sonner"
 
+// Questions that make sense for any repository
+const STARTERS = ["What does this project do?", "How do I run it locally?", "Where is sign-in handled?"]
+
 const AskQuestionCard = () => {
+    const questionInput = useRef<HTMLTextAreaElement>(null)
 
     const { project } = useProject()
     const [open, setOpen] = useState(false)
@@ -93,39 +97,52 @@ const AskQuestionCard = () => {
                 }
             />
 
-            <Card className="col-span-3 border border-border/50 shadow-sm hover:shadow-md transition-shadow duration-200">
-                <CardHeader className="pb-3">
-                    <CardTitle className="text-lg font-semibold tracking-tight">
-                        Ask a Question
+            <Card className="gap-4 shadow-none lg:col-span-3">
+                <CardHeader className="gap-1">
+                    <CardTitle className="text-lg leading-snug tracking-tight">
+                        Ask about your code
                     </CardTitle>
                     <p className="text-sm text-muted-foreground">
-                        Get instant help with your code, files, or setup.
+                        Get an answer with the files it came from.
                     </p>
                 </CardHeader>
 
-                <CardContent>
-                    <form onSubmit={onSubmit} className="space-y-4">
-
+                <CardContent className="flex-1">
+                    <form onSubmit={onSubmit} className="flex h-full flex-col gap-4">
                         <Textarea
+                            ref={questionInput}
+                            aria-label="Your question"
                             value={question}
                             onChange={(e) => setQuestion(e.target.value)}
-                            placeholder="Example: Which file should I edit to change the home page?"
-                            className="min-h-[120px] resize-none focus-visible:ring-2 focus-visible:ring-primary/50"
+                            placeholder="Which file should I edit to change the home page?"
+                            className="min-h-28 flex-1 resize-none"
                         />
 
-                        <div className="flex items-center justify-between">
-
-
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap gap-2">
+                                {STARTERS.map((starter) => (
+                                    <button
+                                        key={starter}
+                                        type="button"
+                                        onClick={() => {
+                                            setQuestion(starter)
+                                            questionInput.current?.focus()
+                                        }}
+                                        className="cursor-pointer rounded-full border px-3 py-1 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                    >
+                                        {starter}
+                                    </button>
+                                ))}
+                            </div>
                             <Button
                                 disabled={loading || !question.trim()}
                                 type="submit"
-                                className="px-6 text-white bg-blue-600 hover:bg-blue-700 font-medium cursor-pointer shadow-sm hover:shadow-md transition-all"
+                                className="ml-auto bg-blue-600 text-white hover:bg-blue-700"
                             >
                                 {loading && <Loader2 className="animate-spin" />}
                                 {!loading ? "Ask Dionysus" : answer ? "Writing the answer" : "Searching your code"}
                             </Button>
                         </div>
-
                     </form>
                 </CardContent>
             </Card>

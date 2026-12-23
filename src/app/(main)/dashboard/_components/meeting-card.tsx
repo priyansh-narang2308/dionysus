@@ -4,11 +4,8 @@ import { Card } from "@/components/ui/card"
 import { useDropzone } from "react-dropzone"
 import React, { useState } from "react"
 import { useUploadThing } from "@/lib/uploadthing"
-import {
-  PresentationIcon,
-  Upload,
-  FileAudio,
-} from "lucide-react"
+import { AudioLines, Upload } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import {
   CircularProgressbar,
@@ -90,6 +87,10 @@ const MeetingCard = () => {
     },
     multiple: false,
     maxSize: 50_000_000,
+    disabled: isUploading,
+    onDropRejected: () => {
+      toast.error("Please choose one MP3, WAV or M4A file of up to 50 MB.")
+    },
 
     // eslint-disable-next-line @typescript-eslint/no-misused-promises
     onDrop: async acceptedFiles => {
@@ -112,74 +113,54 @@ const MeetingCard = () => {
   return (
     <Card
       {...getRootProps()}
-      className={`
-        col-span-2
-        relative
-        flex flex-col
-        items-center
-        justify-center
-        gap-5
-        p-10
-        border-2
-        border-dashed
-        transition-all
-        duration-200
-        cursor-pointer
-        hover:border-blue-500/60
-        hover:bg-blue-50/30 dark:hover:bg-blue-500/5
-        ${isDragActive ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10 dark:bg-blue-500/10 scale-[1.01]" : ""}
-      `}
+      className={cn(
+        "cursor-pointer items-center justify-center gap-4 border-dashed border-muted-foreground/40 p-6 text-center shadow-none transition-colors hover:border-blue-500/60 lg:col-span-2",
+        isDragActive && "border-blue-500 bg-blue-50 dark:bg-blue-500/10",
+      )}
     >
       <input {...getInputProps()} />
-      <div className="w-24 h-24">
-        {isUploading ? (
+      {isUploading ? (
+        <div className="size-14">
           <CircularProgressbar
             value={progress}
             text={`${progress}%`}
             styles={buildStyles({
               pathColor: "#2563eb",
-              textColor: "#2563eb",
+              textColor: "var(--foreground)",
+              textSize: "26px",
               trailColor: "var(--border)",
               strokeLinecap: "round",
               pathTransitionDuration: 0.3,
             })}
           />
-        ) : (
-          <div className="flex items-center justify-center w-24 h-24 rounded-full bg-blue-100 dark:bg-blue-500/15">
-            {fileName ? (
-              <FileAudio className="h-10 w-10 text-blue-600 dark:text-blue-400 animate-pulse" />
-            ) : (
-              <PresentationIcon className="h-10 w-10 text-blue-600 dark:text-blue-400 animate-bounce" />
-            )}
-          </div>
-        )}
-      </div>
-      <div className="text-center space-y-1">
-        <h3 className="text-lg font-semibold">
-          {isUploading
-            ? "Uploading meeting..."
-            : "Upload Meeting Recording"}
-        </h3>
-        <p className="text-sm text-muted-foreground max-w-xs">
-          {isUploading
-            ? "Please wait while your audio is being uploaded"
-            : fileName ?? "Drag & drop your audio file or click below"}
-        </p>
-      </div>
-      {!isUploading && (
-        <Button
-          type="button"
-          variant="default"
-          className="gap-2 bg-blue-600 text-white cursor-pointer hover:bg-blue-700"
-        >
-          <Upload className="h-4 w-4" />
-          Select Audio File
-        </Button>
+        </div>
+      ) : (
+        <div className="flex size-12 items-center justify-center rounded-2xl bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+          <AudioLines className="size-6" />
+        </div>
       )}
-      {!isUploading && (
-        <p className="text-xs text-muted-foreground">
-          Supports MP3, WAV, M4A • Max 50MB
+      <div className="space-y-1">
+        <h3 className="font-semibold">
+          {isUploading ? "Uploading your recording" : "Add a meeting recording"}
+        </h3>
+        <p className="mx-auto max-w-[36ch] text-sm break-words text-muted-foreground">
+          {isUploading
+            ? fileName
+            : isDragActive
+              ? "Drop it here to upload"
+              : "Drop an audio file here to get a summary of what was discussed."}
         </p>
+      </div>
+      {!isUploading && (
+        <>
+          <Button type="button" variant="outline">
+            <Upload />
+            Choose file
+          </Button>
+          <p className="text-xs text-muted-foreground">
+            MP3, WAV or M4A, up to 50 MB
+          </p>
+        </>
       )}
     </Card>
   )

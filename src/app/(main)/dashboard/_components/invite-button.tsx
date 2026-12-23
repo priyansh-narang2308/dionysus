@@ -32,7 +32,7 @@ const InviteButton = () => {
                 <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
-                            <UserPlus className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                            <UserPlus className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                             Invite Members
                         </DialogTitle>
                         <DialogDescription className="text-sm text-muted-foreground pt-1">
@@ -51,14 +51,14 @@ const InviteButton = () => {
                                     id="link"
                                     value={inviteLink}
                                     readOnly
-                                    className="pl-9 bg-muted/50 border-input focus-visible:ring-indigo-500"
+                                    className="pl-9 bg-muted/50 border-input"
                                 />
                             </div>
                         </div>
                         <Button
                             type="submit"
                             size="sm"
-                            className="px-3 text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer"
+                            className="px-3 text-white bg-blue-600 hover:bg-blue-700 cursor-pointer"
                             onClick={copyToClipboard}
                         >
                             <span className="sr-only">Copy</span>
@@ -73,13 +73,9 @@ const InviteButton = () => {
                 </DialogContent>
             </Dialog>
 
-            <Button
-                variant="default"
-                onClick={() => setOpen(true)}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-all active:scale-95 cursor-pointer px-6 flex items-center gap-2"
-            >
-                <UserPlus className="h-4 w-4" />
-                Invite Members
+            <Button variant="outline" onClick={() => setOpen(true)}>
+                <UserPlus />
+                Invite
             </Button>
         </>
     )

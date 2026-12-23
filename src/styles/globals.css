@@ -213,3 +213,13 @@
   background: var(--muted);
   overflow-wrap: anywhere;
 }
+
+/* Hides the scrollbars here and in everything inside. Scrolling still works. */
+.hide-scrollbars,
+.hide-scrollbars * {
+  scrollbar-width: none;
+}
+.hide-scrollbars::-webkit-scrollbar,
+.hide-scrollbars *::-webkit-scrollbar {
+  display: none;
+}

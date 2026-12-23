@@ -1,159 +1,137 @@
-"use client"
+"use client";
 
-import useProject from '@/hooks/use-project'
-import { api } from '@/trpc/react'
-import { ExternalLink, History, MessageSquareQuote, RefreshCcw, User, Sparkles, Loader } from 'lucide-react'
-import Image from 'next/image'
-import Link from 'next/link'
-import React from 'react'
-import { formatDistanceToNow } from 'date-fns'
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
+import useProject from "@/hooks/use-project";
+import { api } from "@/trpc/react";
+import { formatDistanceToNow } from "date-fns";
+import { GitCommitHorizontal, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { CommitSummary } from "./commit-summary";
 
-const CommitLogComponent = () => {
-    const { projectId, project } = useProject()
-    const utils = api.useUtils()
-    const { data: commits, isLoading } = api.project.getCommits.useQuery({
-        projectId: projectId,
-    }, { enabled: !!projectId })
+const CommitLog = () => {
+  const { projectId, project } = useProject();
+  const utils = api.useUtils();
+  const { data: commits, isLoading } = api.project.getCommits.useQuery(
+    { projectId },
+    { enabled: !!projectId },
+  );
 
-    const refreshCommits = api.project.refreshCommits.useMutation({
-        onSuccess: () => {
-            void utils.project.getCommits.invalidate()
-        }
-    })
-    if (isLoading) {
-        return (
-            <div className="flex min-h-[300px] w-full items-center justify-center">
-                <div className="flex flex-col gap-2 font-mono text-sm">
-                    <div className="flex items-center gap-3">
-                        <div className="size-4 animate-spin flex items-center justify-center">
-                            <Loader className="size-full text-primary" />
-                        </div>
-                        <span className="font-bold text-foreground animate-pulse">
-                            git fetch origin...
-                        </span>
-                    </div>
+  const refreshCommits = api.project.refreshCommits.useMutation({
+    // Waits for the list, so the icon spins until the new commits are in it
+    onSuccess: () => utils.project.getCommits.invalidate(),
+    onError: () => {
+      toast.error("Could not check for new commits. Please try again.");
+    },
+  });
 
-                    <div className="h-px w-full bg-foreground/20" />
+  return (
+    <section>
+      <div className="mb-3 flex items-center justify-between gap-4">
+        <h2 className="text-lg font-semibold tracking-tight">Recent commits</h2>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground"
+          disabled={isLoading || refreshCommits.isPending}
+          onClick={() => refreshCommits.mutate({ projectId })}
+        >
+          <RefreshCw
+            className={refreshCommits.isPending ? "animate-spin" : undefined}
+          />
+          {refreshCommits.isPending ? "Checking" : "Refresh"}
+        </Button>
+      </div>
 
-                    <span className="text-xs font-medium text-foreground/70">
-                        Syncing commit history to local...
-                    </span>
-                </div>
+      {isLoading ? (
+        <div
+          role="status"
+          aria-label="Loading commits"
+          className="bg-card divide-y rounded-xl border"
+        >
+          {[0, 1, 2].map((row) => (
+            <div key={row} className="flex gap-4 p-5">
+              <Skeleton className="size-8 shrink-0 rounded-full" />
+              <div className="flex-1 space-y-3 pt-1">
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-3 w-1/4" />
+                <Skeleton className="h-3 w-4/5" />
+              </div>
             </div>
-        )
-    }
-    if (!commits || commits.length === 0) {
-        return (
-            <div className="flex flex-col items-center justify-center p-12 rounded-2xl border-2 border-dashed border-border/50 bg-card/20 text-center space-y-4">
-                <div className="p-4 rounded-full bg-blue-500/10 text-blue-500">
-                    <History className="size-8" />
-                </div>
-                <div>
-                    <h3 className="text-lg font-semibold">No commits found</h3>
-                    <p className="text-muted-foreground max-w-xs mb-4">We haven&apos;t processed any commits for this project yet.</p>
-                    <button
-                        onClick={() => refreshCommits.mutate({ projectId })}
-                        disabled={refreshCommits.isPending}
-                        className="inline-flex cursor-pointer items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-all active:scale-95 disabled:opacity-50"
-                    >
-                        <RefreshCcw className={refreshCommits.isPending ? "animate-spin size-4" : "size-4"} />
-                        {refreshCommits.isPending ? "Fetching..." : "Fetch Commits"}
-                    </button>
-                </div>
-            </div>
-        )
-    }
-
-    return (
-        <div className="space-y-8 pb-8">
-            <div className="flex items-center justify-between px-1">
-                <div className="flex items-center gap-2">
-                    <History className="size-5 text-blue-500" />
-                    <h2 className="text-xl font-bold">Commit History</h2>
-                </div>
-                <button
-                    onClick={() => refreshCommits.mutate({ projectId })}
-                    disabled={refreshCommits.isPending}
-                    className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-blue-500 transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                    <RefreshCcw className={refreshCommits.isPending ? "animate-spin size-3.5" : "size-3.5"} />
-                    {refreshCommits.isPending ? "Refreshing..." : "Refresh"}
-                </button>
-            </div>
-
-            <ul className="relative space-y-10">
-                <div className="absolute left-[19px] top-6 bottom-0 w-px bg-border group-hover:bg-blue-200 dark:group-hover:bg-blue-500/40 transition-colors" />
-
-                {commits.map((commit) => (
-                    <li key={commit.id} className="relative group">
-                        <div className="flex gap-x-6">
-                            <div className="relative shrink-0 flex items-start mt-1">
-                                <div className="z-10 bg-background ring-4 ring-background rounded-full overflow-hidden shadow-sm">
-                                    {commit.commitAuthorAvatar ? (
-                                        <Image
-                                            src={commit.commitAuthorAvatar}
-                                            width={40}
-                                            height={40}
-                                            alt={commit.commitAuthorName}
-                                            className="size-10 object-cover"
-                                        />
-                                    ) : (
-                                        <div className="size-10 bg-blue-100 dark:bg-blue-500/15 flex items-center justify-center text-blue-600 dark:text-blue-400">
-                                            <User className="size-5" />
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-
-                            <div className="flex-auto min-w-0">
-                                <div className="bg-card/40 backdrop-blur-sm border border-border/60 rounded-2xl p-4 lg:p-6 shadow-sm group-hover:shadow-md group-hover:border-blue-500/30 transition-all duration-300">
-                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                                        <div className="flex items-center gap-2 overflow-hidden">
-                                            <span className="font-bold text-foreground truncate">
-                                                {commit.commitAuthorName}
-                                            </span>
-                                            <Link
-                                                href={`${project?.githubUrl}/commit/${commit.commitHash}`}
-                                                target="_blank"
-                                                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-muted text-[12px] font-mono hover:text-blue-500 hover:bg-blue-500/10 transition-colors shrink-0"
-                                            >
-                                                {commit.commitHash.slice(0, 7)}
-                                                <ExternalLink className="size-3" />
-                                            </Link>
-                                        </div>
-                                        <time className="text-xs text-muted-foreground font-medium shrink-0">
-                                            {formatDistanceToNow(new Date(commit.commitDate), { addSuffix: true })}
-                                        </time>
-                                    </div>
-
-                                    <h4 className="font-semibold text-foreground/70 leading-snug mb-3 lowercase">
-                                        {commit.commitMessage}
-                                    </h4>
-
-                                    <div className="mt-4">
-                                        {commit.commitSummary ? (
-                                            <div className="relative bg-blue-500/5 rounded-xl p-4 border border-blue-500/10 group/summary">
-                                                <MessageSquareQuote className="absolute -top-2 -left-2 size-5 text-blue-500/20 group-hover/summary:text-blue-500/40 transition-colors" />
-                                                <div className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">
-                                                    {commit.commitSummary}
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <div className="flex items-center gap-2 text-sm text-foreground/70 px-1 opacity-70">
-                                                <Sparkles className="size-3 text-blue-400" />
-                                                AI analysis not available for this commit
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </li>
-                ))}
-            </ul>
+          ))}
         </div>
-    )
-}
+      ) : !commits?.length ? (
+        <Empty className="border py-14">
+          <EmptyHeader>
+            <EmptyMedia className="size-14 rounded-2xl bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+              <GitCommitHorizontal className="size-7" />
+            </EmptyMedia>
+            <EmptyTitle className="font-semibold">No commits yet</EmptyTitle>
+            <EmptyDescription>
+              Push a commit to this repository, then refresh to see it here with
+              a short summary.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <ol className="bg-card divide-y rounded-xl border">
+          {commits.map((commit) => {
+            const date = new Date(commit.commitDate);
+            return (
+              <li key={commit.id} className="flex gap-4 p-5">
+                <Avatar className="size-8">
+                  <AvatarImage src={commit.commitAuthorAvatar} alt="" />
+                  <AvatarFallback className="bg-blue-100 text-xs font-medium text-blue-700 dark:bg-blue-900 dark:text-blue-100">
+                    {commit.commitAuthorName[0]?.toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="min-w-0 flex-1">
+                  <h3 className="leading-snug font-medium break-words">
+                    {commit.commitMessage.split("\n")[0]}
+                  </h3>
+                  <p className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 text-xs">
+                    <span>{commit.commitAuthorName}</span>
+                    <span aria-hidden>·</span>
+                    <time
+                      dateTime={date.toISOString()}
+                      title={date.toLocaleString()}
+                    >
+                      {formatDistanceToNow(date, { addSuffix: true })}
+                    </time>
+                    <span aria-hidden>·</span>
+                    <a
+                      href={`${project?.githubUrl}/commit/${commit.commitHash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="View on GitHub"
+                      className="font-mono underline-offset-4 transition-colors hover:text-blue-600 hover:underline dark:hover:text-blue-400"
+                    >
+                      {commit.commitHash.slice(0, 7)}
+                    </a>
+                  </p>
+                  {commit.commitSummary ? (
+                    <CommitSummary summary={commit.commitSummary} />
+                  ) : (
+                    <p className="text-muted-foreground mt-2 text-sm italic">
+                      The summary is not ready yet.
+                    </p>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+};
 
-export default CommitLogComponent
+export default CommitLog;
