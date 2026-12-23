@@ -1,7 +1,7 @@
 import { db } from "@/server/db";
 import { Octokit } from "octokit";
 import axios from "axios"
-import { summariseCommitFromGemini } from "./gemini-integration";
+import { BATCH_SIZE, NO_SUMMARY, summariseDiffs } from "./gemini-integration";
 import { parseGithubUrl, resolveGithubToken } from "./github-url";
 
 const createOctokit = (githubToken?: string) => new Octokit({
@@ -44,17 +44,7 @@ export const pullCommits = async (projectId: string, githubToken?: string) => {
     // get the most updated 15 comits and compare with the daabse have we read that or not as we dont want summary for all commits
     const unprocessedCommits = await filterUnprocessedCommits(projectId, commitHashes)
 
-    // For the AI
-    const summaryResponse = await Promise.allSettled(unprocessedCommits.map(commit => {
-        return summariseCommit(githubUrl, commit.commitHash, githubToken)
-    }))
-    const summaries = summaryResponse.map((response) => {
-        if (response.status === "fulfilled") {
-            return response.value
-        }
-        return ""
-    })
-
+    const summaries = await summariseCommits(githubUrl, unprocessedCommits.map(commit => commit.commitHash), githubToken)
 
     // To save in databse
     const commits = await db.githubCommits.createMany({
@@ -75,9 +65,34 @@ export const pullCommits = async (projectId: string, githubToken?: string) => {
     return commits
 }
 
-// fetch it from AI
-async function summariseCommit(githubUrl: string, commitHash: string, githubToken?: string) {
-    return summariseCommitFromGemini(await fetchDiff(githubUrl, commitHash, githubToken))
+/** An empty summary means it could not be written yet. fillMissingCommitSummaries tries those again. */
+async function summariseCommits(githubUrl: string, hashes: string[], githubToken?: string) {
+    const diffs = await Promise.all(hashes.map(hash => fetchDiff(githubUrl, hash, githubToken).catch(() => "")))
+    const readable = diffs.flatMap((diff, i) => diff.trim() ? [i] : [])
+    const summaries = hashes.map(() => "")
+    for (let start = 0; start < readable.length; start += BATCH_SIZE) {
+        const batch = readable.slice(start, start + BATCH_SIZE)
+        const written = await summariseDiffs(batch.map(i => diffs[i]!))
+        batch.forEach((i, n) => { summaries[i] = written[n] ?? "" })
+    }
+    return summaries
+}
+
+export const fillMissingCommitSummaries = async (projectId: string) => {
+    const commits = await db.githubCommits.findMany({
+        where: { projectId, commitSummary: { in: ["", NO_SUMMARY] } },
+        orderBy: { commitDate: "desc" },
+        take: 10
+    })
+    if (commits.length === 0) return { missing: 0, updated: 0 }
+
+    const { githubUrl } = await fetchProjectGithubUrl(projectId)
+    const summaries = await summariseCommits(githubUrl, commits.map(commit => commit.commitHash))
+    const updates = commits.flatMap((commit, i) => summaries[i]
+        ? [db.githubCommits.update({ where: { id: commit.id }, data: { commitSummary: summaries[i] } })]
+        : [])
+    await db.$transaction(updates)
+    return { missing: commits.length, updated: updates.length }
 }
 
 async function fetchDiff(githubUrl: string, commitHash: string, githubToken?: string) {

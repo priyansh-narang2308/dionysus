@@ -21,6 +21,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { CostSummary } from "./_components/cost-summary";
 import { DeveloperIllustration } from "./_components/developer-illustration";
+import { ReadingProgress } from "./_components/reading-progress";
 
 type FormInput = {
   repoUrl: string;
@@ -110,6 +111,7 @@ const CreateNewProject = () => {
     }
     createProject.mutate(
       {
+        id: crypto.randomUUID(),
         name: data.projectName,
         githubUrl: data.repoUrl,
         githubToken: data.githubToken,
@@ -235,7 +237,13 @@ const CreateNewProject = () => {
             )}
 
             <div aria-live="polite" className="space-y-5 empty:hidden">
-              {cost && <CostSummary {...cost} />}
+              {cost && !creating && <CostSummary {...cost} />}
+              {cost && creating && createProject.variables?.id && (
+                <ReadingProgress
+                  projectId={createProject.variables.id}
+                  fileCount={cost.fileCount}
+                />
+              )}
               {failure && (
                 <p className="flex gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3.5 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
                   <CircleAlert className="mt-0.5 size-4 shrink-0" />
@@ -277,7 +285,7 @@ const CreateNewProject = () => {
             {(creating || !cost) && (
               <p className="text-muted-foreground text-center text-[13px] text-balance">
                 {creating
-                  ? "Reading every file. Large repositories take a few minutes, so keep this page open."
+                  ? "This can take a few minutes. Keep this page open."
                   : "You'll see the cost before anything is charged."}
               </p>
             )}

@@ -1,6 +1,5 @@
 import { GithubRepoLoader } from "@langchain/community/document_loaders/web/github";
-import type { Document } from "@langchain/core/documents";
-import { summarizeCode, generateEmbedding, NO_SUMMARY } from "./gemini-integration";
+import { BATCH_SIZE, generateEmbedding, generateEmbeddings, NO_SUMMARY, summariseFiles } from "./gemini-integration";
 import { db } from "@/server/db";
 import { Octokit } from "octokit";
 import { parseGithubUrl, resolveGithubToken } from "./github-url";
@@ -68,49 +67,90 @@ export const loadGithubRepo = async (githubUrl: string, githubToken?: string) =>
     return docs;
 }
 
-const CONCURRENT_FILES = 4;
+const CONCURRENT_BATCHES = 2;
 
-export const indexGithubRepo = async (projectId: string, githubUrl: string, githubToken?: string) => {
-    const docs = (await loadGithubRepo(githubUrl, githubToken)).filter(doc => doc.pageContent.trim());
-    let indexed = 0;
+type SourceFile = { fileName: string, sourceCode: string };
 
-    // A few at a time: quick enough for one request, without hitting the Gemini rate limits
-    const queue = [...docs];
+/** Runs the batches a couple at a time. One bad batch does not stop the rest. */
+const inBatches = async <T>(items: T[], run: (batch: T[]) => Promise<number>) => {
+    let done = 0;
+    let next = 0;
     const worker = async () => {
-        for (let doc = queue.shift(); doc; doc = queue.shift()) {
-            const fileName = (doc.metadata.source as string) ?? "unknown";
+        while (next < items.length) {
+            const batch = items.slice(next, next += BATCH_SIZE);
             try {
-                await indexFile(projectId, fileName, doc);
-                indexed++;
+                done += await run(batch);
             } catch (error) {
-                // One bad file should not stop the rest of the repository
-                console.error(`Failed to index ${fileName}:`, error);
+                console.error("A batch of files failed:", error);
             }
         }
     };
-    await Promise.all(Array.from({ length: CONCURRENT_FILES }, worker));
-
-    console.log(`Indexed ${indexed} of ${docs.length} files for project ${projectId}`);
-    if (docs.length > 0 && indexed === 0) {
-        throw new Error("None of the files in this repository could be indexed");
-    }
+    await Promise.all(Array.from({ length: CONCURRENT_BATCHES }, worker));
+    return done;
 }
 
-const indexFile = async (projectId: string, fileName: string, doc: Document) => {
-    const summary = await summarizeCode(doc);
-    const embedding = await generateEmbedding(textToEmbed({ fileName, summary, sourceCode: doc.pageContent }));
+/** Files that are already saved are skipped, so this can also finish a repository that was cut short. */
+export const indexGithubRepo = async (projectId: string, githubUrl: string, githubToken?: string) => {
+    const saved = await db.sourceCodeEmbedding.findMany({ where: { projectId }, select: { fileName: true } });
+    const savedNames = new Set(saved.map(file => file.fileName));
 
-    // Together, so a file is never saved without the embedding that makes it searchable
-    await db.$transaction(async (tx) => {
-        const { id } = await tx.sourceCodeEmbedding.create({
-            data: { projectId, fileName, summary, sourceCode: doc.pageContent }
-        });
-        await tx.$executeRaw`
-            UPDATE "SourceCodeEmbedding"
-            SET "summaryEmbedding" = ${toVector(embedding)}::vector
-            WHERE "id" = ${id}
-        `;
+    const files: SourceFile[] = (await loadGithubRepo(githubUrl, githubToken))
+        .filter(doc => doc.pageContent.trim())
+        .map(doc => ({ fileName: (doc.metadata.source as string) ?? "unknown", sourceCode: doc.pageContent }))
+        .filter(file => !savedNames.has(file.fileName));
+
+    const indexed = await inBatches(files, batch => saveFiles(projectId, batch));
+
+    console.log(`Indexed ${indexed} of ${files.length} files for project ${projectId}`);
+    if (files.length > 0 && indexed === 0) {
+        throw new Error("None of the files in this repository could be indexed");
+    }
+    return indexed;
+}
+
+const saveFiles = async (projectId: string, batch: SourceFile[]) => {
+    const summaries = await summariseFiles(batch);
+    const files = batch.map((file, i) => ({ ...file, summary: summaries[i] ?? NO_SUMMARY }));
+    const embeddings = await generateEmbeddings(files.map(textToEmbed));
+
+    let saved = 0;
+    for (const [i, file] of files.entries()) {
+        try {
+            // Together, so a file is never saved without the embedding that makes it searchable
+            await db.$transaction(async (tx) => {
+                const { id } = await tx.sourceCodeEmbedding.create({ data: { projectId, ...file } });
+                await tx.$executeRaw`
+                    UPDATE "SourceCodeEmbedding"
+                    SET "summaryEmbedding" = ${toVector(embeddings[i]!)}::vector
+                    WHERE "id" = ${id}
+                `;
+            });
+            saved++;
+        } catch (error) {
+            console.error(`Failed to save ${file.fileName}:`, error);
+        }
+    }
+    return saved;
+}
+
+/** Writes the summaries Gemini was too busy for earlier. Uses the stored code, so GitHub is not needed. */
+export const fillMissingFileSummaries = async (projectId: string) => {
+    const files = await db.sourceCodeEmbedding.findMany({
+        where: { projectId, summary: NO_SUMMARY },
+        select: { id: true, fileName: true, sourceCode: true }
     });
+    const updated = await inBatches(files, async batch => {
+        const summaries = await summariseFiles(batch);
+        const done = batch.flatMap((file, i) => summaries[i] ? [{ id: file.id, summary: summaries[i] }] : []);
+        const embeddings = await generateEmbeddings(done.map(file => file.summary));
+        await db.$transaction(done.map((file, i) => db.$executeRaw`
+            UPDATE "SourceCodeEmbedding"
+            SET "summary" = ${file.summary}, "summaryEmbedding" = ${toVector(embeddings[i]!)}::vector
+            WHERE "id" = ${file.id}
+        `));
+        return done.length;
+    });
+    return { missing: files.length, updated };
 }
 
 // Falls back to the code itself when Gemini could not summarise the file

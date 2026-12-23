@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, projectProcedure, protectedProcedure } from "../trpc";
+import { after } from "next/server";
+import { fillMissingSummaries } from "@/lib/fill-missing-summaries";
 import { pullCommits } from "@/lib/github-fetch";
 import { parseGithubUrl } from "@/lib/github-url";
 import { checkCredits, indexGithubRepo } from "@/lib/github-loader-files";
@@ -9,6 +11,8 @@ export const projectRouter = createTRPCRouter({
     createProject: protectedProcedure
         .input(
             z.object({
+                // Chosen by the page, so it can follow the progress before this returns
+                id: z.string().uuid().optional(),
                 name: z.string(),
                 githubUrl: z.string(),
                 githubToken: z.string().optional()
@@ -45,6 +49,7 @@ export const projectRouter = createTRPCRouter({
                 }
                 return tx.project.create({
                     data: {
+                        id: input.id,
                         name: input.name,
                         githubUrl,
                         userToProjects: { create: { userId: user.id } }
@@ -73,6 +78,16 @@ export const projectRouter = createTRPCRouter({
             await pullCommits(project.id, input.githubToken).catch(console.error)
             return project
         }),
+    // Zero until the project exists, and for anyone who is not a member
+    getSavedFileCount: protectedProcedure
+        .input(z.object({ projectId: z.string() }))
+        .query(({ ctx, input }) => ctx.db.sourceCodeEmbedding.count({
+            where: {
+                projectId: input.projectId,
+                project: { userToProjects: { some: { userId: ctx.user.userId } } }
+            }
+        })),
+
     // Fetch all the projects from the database
     getProjects: protectedProcedure.query(async ({ ctx }) => {
         const projects = await ctx.db.project.findMany({
@@ -102,6 +117,7 @@ export const projectRouter = createTRPCRouter({
             await pullCommits(input.projectId).catch((error) => {
                 console.log(error)
             })
+            after(() => fillMissingSummaries(input.projectId))
             const commits = await ctx.db.githubCommits.findMany({
                 where: {
                     projectId: input.projectId
