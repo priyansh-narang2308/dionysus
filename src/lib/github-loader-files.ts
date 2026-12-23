@@ -1,6 +1,6 @@
 import { GithubRepoLoader } from "@langchain/community/document_loaders/web/github";
 import type { Document } from "@langchain/core/documents";
-import { summarizeCode, generateEmbedding } from "./gemini-integration";
+import { summarizeCode, generateEmbedding, NO_SUMMARY } from "./gemini-integration";
 import { db } from "@/server/db";
 import { Octokit } from "octokit";
 
@@ -75,45 +75,74 @@ export const loadGithubRepo = async (githubUrl: string, githubToken?: string) =>
 }
 
 export const indexGithubRepo = async (projectId: string, githubUrl: string, githubToken?: string) => {
-    const docs = await loadGithubRepo(githubUrl, githubToken);
-    const allEmbeddings = await generateEmbeddings(docs); //generate the embeddings
-    await Promise.allSettled(allEmbeddings.map(async (embedding, index) => {
-        console.log(`Processing ${index} of ${allEmbeddings.length} embeddings`);
-        if (!embedding) {
-            console.log(`Failed to process ${index} of ${allEmbeddings.length} embeddings`);
-            return;
-        }
-        const sourceCodeEmbedding = await db.sourceCodeEmbedding.create({
-            data: {
-                projectId,
-                sourceCode: embedding.sourceCode,
-                fileName: embedding.fileName,
-                summary: embedding.summary
-            }
-        })
+    const docs = (await loadGithubRepo(githubUrl, githubToken)).filter(doc => doc.pageContent.trim());
+    let indexed = 0;
 
-        // PRISMA supports thuis ok
-        await db.$executeRaw`
-UPDATE "SourceCodeEmbedding"
-SET "summaryEmbedding" = ${embedding.embedding}::vector ---cast it to a vector
-WHERE "id" = ${sourceCodeEmbedding.id}
-`
-    }))
-}
-
-// This will generate the embeddings using the Gemini SDK
-const generateEmbeddings = async (docs: Document[]) => {
-    const results = [];
+    // One file at a time to stay under the Gemini rate limits
     for (const doc of docs) {
-        const summary = await summarizeCode(doc);
-        const embedding = await generateEmbedding(summary);
-        results.push({
-            summary,
-            embedding,
-            sourceCode: doc.pageContent,
-            fileName: (doc.metadata.source as string) ?? "unknown"
-        });
+        const fileName = (doc.metadata.source as string) ?? "unknown";
+        try {
+            await indexFile(projectId, fileName, doc);
+            indexed++;
+        } catch (error) {
+            // One bad file should not stop the rest of the repository
+            console.error(`Failed to index ${fileName}:`, error);
+        }
         await new Promise(resolve => setTimeout(resolve, 300));
     }
-    return results;
+
+    console.log(`Indexed ${indexed} of ${docs.length} files for project ${projectId}`);
+    if (docs.length > 0 && indexed === 0) {
+        throw new Error("None of the files in this repository could be indexed");
+    }
+}
+
+const indexFile = async (projectId: string, fileName: string, doc: Document) => {
+    const summary = await summarizeCode(doc);
+    const embedding = await generateEmbedding(textToEmbed({ fileName, summary, sourceCode: doc.pageContent }));
+
+    // Together, so a file is never saved without the embedding that makes it searchable
+    await db.$transaction(async (tx) => {
+        const { id } = await tx.sourceCodeEmbedding.create({
+            data: { projectId, fileName, summary, sourceCode: doc.pageContent }
+        });
+        await tx.$executeRaw`
+            UPDATE "SourceCodeEmbedding"
+            SET "summaryEmbedding" = ${toVector(embedding)}::vector
+            WHERE "id" = ${id}
+        `;
+    });
+}
+
+// Falls back to the code itself when Gemini could not summarise the file
+const textToEmbed = (file: { fileName: string, summary: string, sourceCode: string }) =>
+    file.summary.trim() && file.summary !== NO_SUMMARY
+        ? file.summary
+        : `${file.fileName}\n${file.sourceCode.slice(0, 5000)}`;
+
+const toVector = (embedding: number[]) => `[${embedding.join(",")}]`;
+
+/** Adds embeddings to files saved without one. Uses the stored summaries, so GitHub is not needed. */
+export const backfillMissingEmbeddings = async () => {
+    const files = await db.$queryRaw<{ id: string, fileName: string, summary: string, sourceCode: string }[]>`
+        SELECT "id", "fileName", "summary", "sourceCode"
+        FROM "SourceCodeEmbedding"
+        WHERE "summaryEmbedding" IS NULL AND "sourceCode" ~ '[^[:space:]]'
+    `;
+    let updated = 0;
+    for (const file of files) {
+        try {
+            const embedding = await generateEmbedding(textToEmbed(file));
+            await db.$executeRaw`
+                UPDATE "SourceCodeEmbedding"
+                SET "summaryEmbedding" = ${toVector(embedding)}::vector
+                WHERE "id" = ${file.id}
+            `;
+            updated++;
+        } catch (error) {
+            console.error(`Failed to embed ${file.fileName}:`, error);
+        }
+        await new Promise(resolve => setTimeout(resolve, 300));
+    }
+    return { found: files.length, updated };
 }

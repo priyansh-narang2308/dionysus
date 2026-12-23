@@ -1,21 +1,48 @@
-"use client"
+import { Geist_Mono, Hanken_Grotesk, Newsreader } from "next/font/google";
+import { cn } from "@/lib/utils";
+import { ExampleSection } from "@/components/landing/example";
+import { Features } from "@/components/landing/features";
+import { ClosingCta, Footer } from "@/components/landing/footer";
+import { Hero } from "@/components/landing/hero";
+import { HowItWorks } from "@/components/landing/how-it-works";
+import { Navbar } from "@/components/landing/navbar";
+import { Pricing } from "@/components/landing/pricing";
 
-import { GlassNavbar } from '@/components/landing/glass-navbar';
-import { LampSection } from '@/components/landing/lamp-section';
-import Features from '@/components/landing/features';
-import HowItWorks from '@/components/landing/how-it-works';
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+  variable: "--font-newsreader",
+});
+const hanken = Hanken_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-hanken",
+});
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
+});
 
 export default function HomePage() {
   return (
-    <div className='relative w-full min-h-screen bg-[#050505] flex flex-col font-sans'>
-      <GlassNavbar />
-      
-      <LampSection />
-
-      <div className="relative z-10 bg-[#050505]">
+    <div
+      className={cn(
+        newsreader.variable,
+        hanken.variable,
+        geistMono.variable,
+        "bg-ink font-grotesk text-mist min-h-screen antialiased scheme-dark",
+      )}
+    >
+      <Navbar />
+      <main>
+        <Hero />
+        <ExampleSection />
         <Features />
         <HowItWorks />
-      </div>
+        <Pricing />
+        <ClosingCta />
+      </main>
+      <Footer />
     </div>
   );
 }

@@ -34,17 +34,23 @@ const AskQuestionCard = () => {
         e.preventDefault()
         if (!project?.id) return
         setLoading(true)
-        //fetch it from actions
-        const { output, filesReferences } = await askQuestion(question, project.id)
-        setOpen(true)
-        setFilesReferences(filesReferences)
+        try {
+            //fetch it from actions
+            const { output, filesReferences } = await askQuestion(question, project.id)
+            setOpen(true)
+            setFilesReferences(filesReferences)
 
-        for await (const delta of readStreamableValue(output)) {
-            if (delta) {
-                setAnswer((ans) => ans + delta)
+            for await (const delta of readStreamableValue(output)) {
+                if (delta) {
+                    setAnswer((ans) => ans + delta)
+                }
             }
+        } catch (error) {
+            console.error("Failed to answer question:", error)
+            toast.error("Could not answer that question. Please try again.")
+        } finally {
+            setLoading(false)
         }
-        setLoading(false)
     }
 
     const refetch = useRefetch()

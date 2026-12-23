@@ -7,6 +7,8 @@ export const genAI = new GoogleGenAI({
 
 export const model = "gemini-flash-latest";
 
+export const NO_SUMMARY = "No summary generated.";
+
 export const summariseCommitFromGemini = async (diff: string): Promise<string> => {
 
     const response = await genAI.models.generateContent({
@@ -58,7 +60,7 @@ Summarise the following git diff:
 ${diff}`
     });
 
-    return response.candidates?.[0]?.content?.parts?.[0]?.text ?? "No summary generated.";
+    return response.candidates?.[0]?.content?.parts?.[0]?.text ?? NO_SUMMARY;
 };
 
 
@@ -84,23 +86,31 @@ SUMMARY:`
         });
 
 
-        return response.candidates?.[0]?.content?.parts?.[0]?.text ?? "No summary generated.";
+        return response.candidates?.[0]?.content?.parts?.[0]?.text ?? NO_SUMMARY;
     } catch (error) {
         console.log("Error generating summary", error)
-        return "No summary generated.";
+        return NO_SUMMARY;
     }
 }
 
+// Must match the vector(768) column in schema.prisma. The model returns 3072 by default.
+export const EMBEDDING_DIMENSIONS = 768;
+
 export async function generateEmbedding(text: string): Promise<number[]> {
     if (!text.trim()) {
-        return new Array<number>(768).fill(0);
+        throw new Error("Cannot create an embedding from empty text");
     }
     const response = await genAI.models.embedContent({
         model: "models/gemini-embedding-001",
-        contents: [{ parts: [{ text }] }]
+        contents: [{ parts: [{ text }] }],
+        config: { outputDimensionality: EMBEDDING_DIMENSIONS }
     });
 
-    return response.embeddings?.[0]?.values ?? [];
+    const values = response.embeddings?.[0]?.values ?? [];
+    if (values.length !== EMBEDDING_DIMENSIONS) {
+        throw new Error(`Expected ${EMBEDDING_DIMENSIONS} embedding values, got ${values.length}`);
+    }
+    return values;
 }
 
 // console.log(await generateEmbedding("HELLO WORLD"))

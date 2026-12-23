@@ -1,11 +1,9 @@
-import { SignIn } from '@clerk/nextjs'
+import { SignIn } from "@clerk/nextjs";
 
 export default function Page() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-neutral-50 px-4">
-      <div className="w-full max-w-md bg-white border border-neutral-200 rounded-xl shadow-sm p-6 flex justify-center">
-        <SignIn />
-      </div>
+    <div className="flex min-h-screen items-center justify-center bg-black px-4">
+      <SignIn fallbackRedirectUrl="/sync-user" />
     </div>
-  )
+  );
 }
