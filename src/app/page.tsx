@@ -1,12 +1,14 @@
 import { Geist_Mono, Hanken_Grotesk, Newsreader } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { ExampleSection } from "@/components/landing/example";
+import { Faq } from "@/components/landing/faq";
 import { Features } from "@/components/landing/features";
 import { ClosingCta, Footer } from "@/components/landing/footer";
 import { Hero } from "@/components/landing/hero";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { Navbar } from "@/components/landing/navbar";
 import { Pricing } from "@/components/landing/pricing";
+import { SmoothScroll } from "@/components/landing/smooth-scroll";
 
 const newsreader = Newsreader({
   subsets: ["latin"],
@@ -33,6 +35,7 @@ export default function HomePage() {
         "bg-ink font-grotesk text-mist min-h-screen antialiased scheme-dark",
       )}
     >
+      <SmoothScroll />
       <Navbar />
       <main>
         <Hero />
@@ -40,6 +43,7 @@ export default function HomePage() {
         <Features />
         <HowItWorks />
         <Pricing />
+        <Faq />
         <ClosingCta />
       </main>
       <Footer />

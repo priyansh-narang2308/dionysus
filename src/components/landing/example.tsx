@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FileCode2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ScrollTilt } from "./scroll-tilt";
 import { SectionHeading, container } from "./primitives";
 
 type SourceFile = { path: string; start: number; code: string };
@@ -19,7 +20,7 @@ const examples: Example[] = [
     files: [
       {
         path: "src/server/api/routers/project.ts",
-        start: 27,
+        start: 30,
         code: `const currCredits = user.credits || 0
 const fileCount = await checkCredits(
     input.githubUrl,
@@ -32,7 +33,7 @@ if (currCredits < fileCount) {
       },
       {
         path: "src/lib/github-loader-files.ts",
-        start: 49,
+        start: 39,
         code: `const fileCount = treeData.tree.filter(
     item => item.type === "blob"
 ).length
@@ -50,7 +51,7 @@ return fileCount`,
     files: [
       {
         path: "src/app/(main)/dashboard/_components/actions.ts",
-        start: 19,
+        start: 25,
         code: `const queryVector = await generateEmbedding(question)
 // ...
 FROM "SourceCodeEmbedding"
@@ -61,7 +62,7 @@ LIMIT 10`,
       },
       {
         path: "src/lib/gemini-integration.ts",
-        start: 106,
+        start: 140,
         code: `export async function generateEmbedding(
     text: string
 ): Promise<number[]> {`,
@@ -71,7 +72,7 @@ LIMIT 10`,
   {
     question: "What happens after I upload a meeting?",
     answer: [
-      "The recording goes to AssemblyAI, which transcribes it and splits it into chapters.",
+      "The recording goes to AssemblyAI, which transcribes it. Gemini then splits the transcript into chapters.",
       "Each chapter is saved with its start time, end time, headline and summary. The meeting is then marked as completed.",
     ],
     files: [
@@ -80,21 +81,31 @@ LIMIT 10`,
         start: 32,
         code: `const transcript = await client.transcripts.transcribe({
     audio: meetingUrl,
-    auto_chapters: true,
-});`,
+});
+// ...
+const { paragraphs } = await client.transcripts.paragraphs(
+    transcript.id
+);
+return splitIntoChapters(paragraphs);`,
       },
       {
         path: "src/app/api/process-meeting/route.ts",
-        start: 44,
-        code: `await db.meeting.update({
-    where: {
-        id: meetingId
-    },
-    data: {
-        status: "COMPLETED",
-        name: summaries[0]?.headline ?? "Untitled Meeting"
-    }
-})`,
+        start: 32,
+        code: `await db.$transaction([
+    db.issue.createMany({
+        data: chapters.map((chapter) => ({
+            ...chapter,
+            meetingId: meeting.id,
+        })),
+    }),
+    db.meeting.update({
+        where: { id: meeting.id },
+        data: {
+            status: "COMPLETED",
+            name: chapters[0]?.headline ?? meeting.name,
+        },
+    }),
+])`,
       },
     ],
   },
@@ -110,14 +121,20 @@ export function ExampleSection() {
   const file = example.files[fileIndex]!;
 
   return (
-    <section id="example" className="scroll-mt-18 py-24 md:py-32">
+    <section
+      id="example"
+      className="scroll-mt-18 overflow-x-clip py-24 outline-none md:py-32"
+    >
       <div className={container}>
         <SectionHeading title="Ask a question. See the code behind the answer.">
           Here is Dionysus explained through its own repository. Pick a
           question, then open the files that support it.
         </SectionHeading>
 
-        <div className="border-mist/12 bg-ink-raised mt-12 grid overflow-hidden rounded-2xl border lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <ScrollTilt
+          rotateX={28}
+          className="border-mist/12 bg-ink-raised mt-12 grid overflow-hidden rounded-2xl border lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+        >
           <div className="border-mist/12 flex flex-col border-b lg:border-r lg:border-b-0">
             <ul className="border-mist/12 border-b p-2">
               {examples.map((item, i) => (
@@ -182,7 +199,7 @@ export function ExampleSection() {
               </pre>
             </div>
           </div>
-        </div>
+        </ScrollTilt>
       </div>
     </section>
   );

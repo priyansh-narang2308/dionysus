@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FibreArc } from "./fibre-arc";
+import { HeroDepth } from "./scroll-tilt";
 import { StartLink, container, pill } from "./primitives";
 
 const sources = ["Source files", "Commits", "Meeting recordings"];
@@ -19,7 +20,7 @@ export function Hero() {
         className="to-ink absolute inset-x-0 bottom-0 -z-10 h-40 bg-linear-to-b from-transparent"
       />
 
-      <div
+      <HeroDepth
         className={cn(
           container,
           "flex min-h-svh flex-col justify-center pt-32 pb-20",
@@ -62,7 +63,7 @@ export function Hero() {
             ))}
           </ul>
         </div>
-      </div>
+      </HeroDepth>
     </section>
   );
 }

@@ -11,4 +11,5 @@ export const parseGithubUrl = (githubUrl: string) => {
 
 /** The token someone entered, else the shared one. Form fields send "" when left empty. */
 export const resolveGithubToken = (githubToken?: string) =>
-    githubToken ? githubToken : process.env.GITHUB_TOKEN;
+    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+    githubToken || process.env.GITHUB_TOKEN;

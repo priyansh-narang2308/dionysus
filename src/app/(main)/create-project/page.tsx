@@ -45,13 +45,14 @@ const CreateNewProject = () => {
                 githubUrl: data.repoUrl,
                 githubToken: data.githubToken
             }, {
-                onSuccess: async (project) => {
+                onSuccess: (project) => {
                     toast.success("Project created successfully!")
                     // The list has to include the new project before it can be selected
-                    await refetchProjects()
-                    setProjectId(project.id)
-                    router.push("/dashboard")
-                    reset()
+                    void refetchProjects().then(() => {
+                        setProjectId(project.id)
+                        router.push("/dashboard")
+                        reset()
+                    })
                 },
                 onError: (error) => {
                     toast.error(error.message || "Failed to create a project")

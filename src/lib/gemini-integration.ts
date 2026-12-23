@@ -24,8 +24,11 @@ export const reportModelFailure = (name: string) => {
 }
 
 /** Returns undefined when no model could answer. */
-export const generateText = async (prompt: string, config: GenerateContentConfig = {}) => {
-    for (const name of modelsToTry()) {
+export const generateText = async (
+    prompt: string,
+    { models = modelsToTry(), ...config }: GenerateContentConfig & { models?: string[] } = {}
+) => {
+    for (const name of models) {
         try {
             const response = await genAI.models.generateContent({
                 model: name,
@@ -40,6 +43,9 @@ export const generateText = async (prompt: string, config: GenerateContentConfig
     }
     return undefined;
 }
+
+// Files and commits are summarised in bulk, so the light model goes first: faster, and higher limits
+const BULK_MODELS = [fallbackModel, model];
 
 const MAX_DIFF_CHARS = 40_000;
 
@@ -89,7 +95,7 @@ It is given only as an example of appropriate comments.
 
 Summarise the following git diff:
 
-${diff.slice(0, MAX_DIFF_CHARS)}`);
+${diff.slice(0, MAX_DIFF_CHARS)}`, { models: BULK_MODELS });
 
     return summary ?? NO_SUMMARY;
 };
@@ -112,7 +118,7 @@ ${code}
 ---
 SUMMARY:`;
 
-    return (await generateText(prompt)) ?? NO_SUMMARY;
+    return (await generateText(prompt, { models: BULK_MODELS })) ?? NO_SUMMARY;
 }
 
 // Must match the vector(768) column in schema.prisma. The model returns 3072 by default.

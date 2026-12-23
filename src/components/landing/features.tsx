@@ -1,4 +1,5 @@
 import { SectionHeading, container } from "./primitives";
+import { ScrollTilt } from "./scroll-tilt";
 import { cn } from "@/lib/utils";
 
 // Real commits from this repository.
@@ -60,7 +61,10 @@ const body =
 
 export function Features() {
   return (
-    <section id="features" className="scroll-mt-18 py-24 md:py-32">
+    <section
+      id="features"
+      className="scroll-mt-18 overflow-x-clip py-24 outline-none md:py-32"
+    >
       <div className={container}>
         <SectionHeading title="Keep up with the code, and the talk around it." />
 
@@ -72,45 +76,53 @@ export function Features() {
               changed, so “fix stuff” stops being a mystery.
             </p>
           </div>
-          <ol className={cn(panel, "divide-mist/12 divide-y")}>
-            {commits.map((commit) => (
-              <li key={commit.hash} className="p-6 md:p-7">
-                <p className="font-code text-mist/60 text-[13px] leading-relaxed">
-                  <span className="text-fibre">{commit.hash}</span>{" "}
-                  {commit.message}
-                </p>
-                <p className="mt-3 text-[16.5px] leading-relaxed">
-                  {commit.summary}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div className="mt-24 grid items-center gap-10 lg:mt-32 lg:grid-cols-[7fr_5fr] lg:gap-20">
-          <figure className={cn(panel, "order-last lg:order-first")}>
-            <ol className="divide-mist/12 divide-y">
-              {chapters.map((chapter) => (
-                <li
-                  key={chapter.time}
-                  className="grid gap-x-8 gap-y-2 p-6 sm:grid-cols-[7.5rem_1fr] md:p-7"
-                >
-                  <span className="font-code text-fibre text-[13px] leading-6 whitespace-nowrap">
-                    {chapter.time}
-                  </span>
-                  <div>
-                    <p className="font-semibold">{chapter.title}</p>
-                    <p className="text-mist/65 mt-1.5 text-[15px] leading-relaxed">
-                      {chapter.summary}
-                    </p>
-                  </div>
+          <ScrollTilt rotateX={10} rotateY={-24}>
+            <ol className={cn(panel, "divide-mist/12 divide-y")}>
+              {commits.map((commit) => (
+                <li key={commit.hash} className="p-6 md:p-7">
+                  <p className="font-code text-mist/60 text-[13px] leading-relaxed">
+                    <span className="text-fibre">{commit.hash}</span>{" "}
+                    {commit.message}
+                  </p>
+                  <p className="mt-3 text-[16.5px] leading-relaxed">
+                    {commit.summary}
+                  </p>
                 </li>
               ))}
             </ol>
-            <figcaption className="border-mist/12 text-mist/55 border-t px-6 py-3.5 text-[13px] md:px-7">
-              Sample meeting
-            </figcaption>
-          </figure>
+          </ScrollTilt>
+        </div>
+
+        <div className="mt-24 grid items-center gap-10 lg:mt-32 lg:grid-cols-[7fr_5fr] lg:gap-20">
+          <ScrollTilt
+            rotateX={10}
+            rotateY={24}
+            className="order-last lg:order-first"
+          >
+            <figure className={panel}>
+              <ol className="divide-mist/12 divide-y">
+                {chapters.map((chapter) => (
+                  <li
+                    key={chapter.time}
+                    className="grid gap-x-8 gap-y-2 p-6 sm:grid-cols-[7.5rem_1fr] md:p-7"
+                  >
+                    <span className="font-code text-fibre text-[13px] leading-6 whitespace-nowrap">
+                      {chapter.time}
+                    </span>
+                    <div>
+                      <p className="font-semibold">{chapter.title}</p>
+                      <p className="text-mist/65 mt-1.5 text-[15px] leading-relaxed">
+                        {chapter.summary}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <figcaption className="border-mist/12 text-mist/55 border-t px-6 py-3.5 text-[13px] md:px-7">
+                Sample meeting
+              </figcaption>
+            </figure>
+          </ScrollTilt>
           <div>
             <h3 className={h3}>Meetings you can skim</h3>
             <p className={body}>

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ScrollTilt } from "./scroll-tilt";
 import { REPO_URL, StartLink, container } from "./primitives";
 
 export function ClosingCta() {
@@ -10,7 +11,10 @@ export function ClosingCta() {
         aria-hidden
         className="absolute inset-0 -z-10 bg-[radial-gradient(60%_90%_at_50%_115%,rgb(27_79_216/0.55),transparent)]"
       />
-      <div className={cn(container, "flex flex-col items-center text-center")}>
+      <ScrollTilt
+        rotateX={32}
+        className={cn(container, "flex flex-col items-center text-center")}
+      >
         <h2 className="font-display max-w-[16ch] text-[clamp(2.6rem,6vw,4.75rem)] leading-none font-light tracking-[-0.035em] text-balance">
           Your repo already has <em className="text-fibre">the answer.</em>
         </h2>
@@ -18,7 +22,7 @@ export function ClosingCta() {
           Connect a repository
           <ArrowRight className="size-4" strokeWidth={2.25} />
         </StartLink>
-      </div>
+      </ScrollTilt>
     </section>
   );
 }
@@ -26,6 +30,7 @@ export function ClosingCta() {
 const footerLinks = [
   { name: "Features", href: "#features" },
   { name: "Pricing", href: "#pricing" },
+  { name: "FAQ", href: "#faq" },
   { name: "GitHub", href: REPO_URL },
 ];
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ScrollTilt } from "./scroll-tilt";
 import { SectionHeading, StartLink, container } from "./primitives";
 
 // Mirrors the signup credits in schema.prisma and the rules in lib/stripe.ts.
@@ -23,7 +24,10 @@ export function Pricing() {
   const credits = creditsToBuy(files);
 
   return (
-    <section id="pricing" className="scroll-mt-18 py-24 md:py-32">
+    <section
+      id="pricing"
+      className="scroll-mt-18 overflow-x-clip py-24 outline-none md:py-32"
+    >
       <div
         className={`${container} grid items-center gap-12 lg:grid-cols-2 lg:gap-20`}
       >
@@ -33,7 +37,11 @@ export function Pricing() {
           questions doesn’t use credits.
         </SectionHeading>
 
-        <div className="border-mist/12 bg-ink-raised rounded-2xl border p-6 md:p-9">
+        <ScrollTilt
+          rotateX={12}
+          rotateY={-24}
+          className="border-mist/12 bg-ink-raised rounded-2xl border p-6 md:p-9"
+        >
           <div className="flex items-baseline justify-between gap-4">
             <label htmlFor="file-count" className="text-mist/70">
               Files in your repository
@@ -69,7 +77,7 @@ export function Pricing() {
             </div>
             <StartLink className="h-12 px-5 text-[15px]">Start free</StartLink>
           </div>
-        </div>
+        </ScrollTilt>
       </div>
     </section>
   );
