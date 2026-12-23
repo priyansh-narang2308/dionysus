@@ -91,10 +91,10 @@ const AskQuestionCard = () => {
                         </div>
                     </DialogHeader>
 
-                    <MDEditor.Markdown source={answer} className="max-w-[70vw] h-full! max-h-[40vh] overflow-scroll" />
+                    <MDEditor.Markdown source={answer} className="max-w-[70vw] h-full! max-h-[40vh] overflow-scroll bg-transparent!" />
                     <div className="h-4"> </div>
                     <CodeReference filesReferences={filesReferences} />
-                    <Button type="button" className="px-6 bg-blue-600 hover:bg-blue-700 font-medium cursor-pointer shadow-sm hover:shadow-md transition-all" onClick={() => setOpen(false)}>
+                    <Button type="button" className="px-6 text-white bg-blue-600 hover:bg-blue-700 font-medium cursor-pointer shadow-sm hover:shadow-md transition-all" onClick={() => setOpen(false)}>
                         Close
                     </Button>
 
@@ -127,7 +127,7 @@ const AskQuestionCard = () => {
                             <Button
                                 disabled={loading || !question.trim()}
                                 type="submit"
-                                className="px-6 bg-blue-600 hover:bg-blue-700 font-medium cursor-pointer shadow-sm hover:shadow-md transition-all"
+                                className="px-6 text-white bg-blue-600 hover:bg-blue-700 font-medium cursor-pointer shadow-sm hover:shadow-md transition-all"
                             >
                                 Ask Dionysus
                             </Button>

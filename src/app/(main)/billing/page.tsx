@@ -64,17 +64,17 @@ const BillingPage = () => {
                     <p className="text-muted-foreground">Manage your credits and subscription</p>
                 </div>
 
-                <div className="bg-white border border-blue-100 pl-4 pr-3 py-3 rounded-2xl flex items-center gap-4 shadow-sm hover:shadow-md transition-all duration-300 group">
-                    <div className="bg-blue-600 p-2.5 rounded-xl shadow-lg shadow-blue-100 flex items-center justify-center shrink-0">
+                <div className="bg-card border border-blue-100 dark:border-blue-500/25 pl-4 pr-3 py-3 rounded-2xl flex items-center gap-4 shadow-sm hover:shadow-md transition-all duration-300 group">
+                    <div className="bg-blue-600 p-2.5 rounded-xl shadow-lg shadow-blue-100 dark:shadow-blue-950 flex items-center justify-center shrink-0">
                         <Coins className="size-6 text-white" />
                     </div>
                     <div className="flex flex-col">
-                        <p className="text-[10px] text-blue-600 font-bold uppercase tracking-wider">Balance</p>
-                        <p className="text-2xl font-black text-slate-900 leading-none mt-1">
-                            {user?.credits ?? 0} <span className="text-sm font-medium text-slate-500">Credits</span>
+                        <p className="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase tracking-wider">Balance</p>
+                        <p className="text-2xl font-black text-foreground leading-none mt-1">
+                            {user?.credits ?? 0} <span className="text-sm font-medium text-muted-foreground">Credits</span>
                         </p>
                     </div>
-                    <div className="h-10 w-px bg-slate-100 mx-1" />
+                    <div className="h-10 w-px bg-muted mx-1" />
                     <button
                         onClick={() => {
                             void refetch()
@@ -82,8 +82,8 @@ const BillingPage = () => {
                         }}
                         disabled={isRefetching}
                         className={cn(
-                            "p-2.5 rounded-xl hover:bg-slate-50 transition-all active:scale-90 cursor-pointer",
-                            "text-slate-400 hover:text-blue-600",
+                            "p-2.5 rounded-xl hover:bg-muted transition-all active:scale-90 cursor-pointer",
+                            "text-muted-foreground hover:text-blue-600 dark:hover:text-blue-400",
                             isRefetching && "opacity-50"
                         )}
                         title="Refresh balance"
@@ -95,8 +95,8 @@ const BillingPage = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
                 <div className="space-y-6">
-                    <Card className="border-2 border-blue-50 shadow-sm overflow-hidden h-fit">
-                        <CardHeader className="bg-slate-50/50 border-b py-4">
+                    <Card className="border-2 border-blue-50 dark:border-border shadow-sm overflow-hidden h-fit">
+                        <CardHeader className="bg-muted/50 border-b py-4">
                             <CardTitle className="text-xl">Buy Credits</CardTitle>
                             <CardDescription>
                                 Slide to choose how many credits you need.
@@ -105,10 +105,10 @@ const BillingPage = () => {
 
                         <CardContent className="py-8">
                             <div className="flex flex-col items-center justify-center mb-8">
-                                <span className="text-5xl font-extrabold text-slate-900">
+                                <span className="text-5xl font-extrabold text-foreground">
                                     {creditsToBuyAmount}
                                 </span>
-                                <span className="text-sm font-medium text-slate-500 mt-1 uppercase tracking-widest">
+                                <span className="text-sm font-medium text-muted-foreground mt-1 uppercase tracking-widest">
                                     Credits
                                 </span>
                             </div>
@@ -123,24 +123,24 @@ const BillingPage = () => {
                                     value={creditsToBuy}
                                     className="cursor-pointer"
                                 />
-                                <div className="flex justify-between mt-4 text-[10px] font-bold text-slate-400 uppercase tracking-tighter">
+                                <div className="flex justify-between mt-4 text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">
                                     <span>25 Credits ($0.50)</span>
                                     <span>1000 Credits ($20.00)</span>
                                 </div>
                             </div>
                         </CardContent>
 
-                        <CardFooter className="bg-slate-50/50 border-t p-4 flex flex-col gap-4">
+                        <CardFooter className="bg-muted/50 border-t p-4 flex flex-col gap-4">
                             <div className="flex items-center justify-between w-full">
                                 <div className="text-sm">
-                                    <span className="text-slate-500">Total Price:</span>
+                                    <span className="text-muted-foreground">Total Price:</span>
                                     <span className="ml-2 font-bold text-lg">${price}</span>
                                 </div>
                                 <Button
                                     size="lg"
                                     onClick={handleCheckout}
                                     disabled={loading}
-                                    className="bg-blue-600 hover:bg-blue-700 shadow-indigo-200 shadow-lg px-6 transition-all active:scale-95 cursor-pointer disabled:opacity-70"
+                                    className="bg-blue-600 hover:bg-blue-700 text-white shadow-indigo-200 dark:shadow-blue-950 shadow-lg px-6 transition-all active:scale-95 cursor-pointer disabled:opacity-70"
                                 >
                                     {loading ? (
                                         <Loader2 className="mr-2 size-4 animate-spin" />
@@ -153,13 +153,13 @@ const BillingPage = () => {
                         </CardFooter>
                     </Card>
 
-                    <div className="bg-blue-50/50 p-4 rounded-xl border border-blue-100 flex gap-4">
-                        <div className="bg-blue-100 p-2 h-fit rounded-full">
-                            <Info className="size-4 text-blue-600" />
+                    <div className="bg-blue-50/50 dark:bg-blue-500/10 p-4 rounded-xl border border-blue-100 dark:border-blue-500/25 flex gap-4">
+                        <div className="bg-blue-100 dark:bg-blue-500/15 p-2 h-fit rounded-full">
+                            <Info className="size-4 text-blue-600 dark:text-blue-400" />
                         </div>
                         <div className="space-y-1">
-                            <p className="text-sm font-semibold text-blue-900">How do credits work?</p>
-                            <p className="text-sm text-blue-700/80 leading-relaxed">
+                            <p className="text-sm font-semibold text-blue-900 dark:text-blue-200">How do credits work?</p>
+                            <p className="text-sm text-blue-700/80 dark:text-blue-300/80 leading-relaxed">
                                 Each credit allows you to index 1 file. If your project has 100 files, you&apos;ll need 100 credits.
                             </p>
                         </div>
@@ -167,30 +167,30 @@ const BillingPage = () => {
                 </div>
 
                 <div className="space-y-4">
-                    <h2 className="text-xl font-bold text-slate-900 py-1">Transaction History</h2>
+                    <h2 className="text-xl font-bold text-foreground py-1">Transaction History</h2>
                     <div className="space-y-3">
                         {transactions?.length === 0 && (
-                            <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed border-slate-100 rounded-3xl bg-slate-50/30">
-                                <span className="text-sm text-slate-400">No transactions yet</span>
+                            <div className="flex flex-col items-center justify-center p-12 border-2 border-dashed border-border rounded-3xl bg-muted/30">
+                                <span className="text-sm text-muted-foreground">No transactions yet</span>
                             </div>
                         )}
                         {transactions?.map((transaction) => (
                             <div
                                 key={transaction.id}
-                                className="bg-white border border-slate-100 p-4 rounded-3xl flex items-center justify-between group hover:shadow-md transition-all duration-300"
+                                className="bg-card border border-border p-4 rounded-3xl flex items-center justify-between group hover:shadow-md transition-all duration-300"
                             >
                                 <div className="flex items-center gap-4">
-                                    <div className="bg-green-100/50 p-2.5 rounded-2xl group-hover:bg-green-100 transition-colors">
-                                        <CreditCard className="size-5 text-green-600" />
+                                    <div className="bg-green-100/50 dark:bg-green-500/15 p-2.5 rounded-2xl group-hover:bg-green-100 dark:group-hover:bg-green-500/25 transition-colors">
+                                        <CreditCard className="size-5 text-green-600 dark:text-green-400" />
                                     </div>
                                     <div className="flex flex-col">
-                                        <span className="text-sm font-bold text-slate-900">Credits Added</span>
-                                        <span className="text-xs text-slate-400">
+                                        <span className="text-sm font-bold text-foreground">Credits Added</span>
+                                        <span className="text-xs text-muted-foreground">
                                             {new Date(transaction.createdAt).toLocaleDateString()}
                                         </span>
                                     </div>
                                 </div>
-                                <div className="text-sm font-black text-green-600 bg-green-50 px-3 py-1 rounded-full border border-green-100">
+                                <div className="text-sm font-black text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-500/10 px-3 py-1 rounded-full border border-green-100 dark:border-green-500/25">
                                     +{transaction.credits} <span className="text-[10px] font-bold uppercase tracking-wider ml-0.5">credits</span>
                                 </div>
                             </div>

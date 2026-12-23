@@ -22,8 +22,8 @@ const IssuesList = ({ meetingId }: Props) => {
         return (
             <div className="flex items-center justify-center min-h-[40vh]">
                 <div className="flex flex-col items-center gap-4">
-                    <div className="animate-spin rounded-full h-10 w-10 border-2 border-gray-200 border-t-gray-600"></div>
-                    <p className="text-sm font-medium text-gray-500">
+                    <div className="animate-spin rounded-full h-10 w-10 border-2 border-border border-t-muted-foreground"></div>
+                    <p className="text-sm font-medium text-muted-foreground">
                         Loading meeting details...
                     </p>
 
@@ -36,14 +36,14 @@ const IssuesList = ({ meetingId }: Props) => {
             <div className="p-8">
                 <div className="mx-auto flex max-w-2xl items-center justify-between gap-x-8 border-b pb-6 lg:mx-0 lg:max-w-none">
                     <div className=" flex items-center gap-x-6">
-                        <div className="rounded-full border bg-white p-3">
+                        <div className="rounded-full border bg-card p-3">
                             <Video className="w-6 h-6" />
                         </div>
                         <h1>
-                            <div className=" text-sm leading-6 text-gray-600">
+                            <div className=" text-sm leading-6 text-muted-foreground">
                                 Meeting uploaded on {""}{meeting.createdAt.toLocaleDateString()}
                             </div>
-                            <div className="mt-1 text-base font-semibold leading-6 text-gray-900">
+                            <div className="mt-1 text-base font-semibold leading-6 text-foreground">
                                 {meeting.name}
                             </div>
                         </h1>
@@ -73,12 +73,12 @@ function IssueCard({ issue }: { issue: NonNullable<RouterOutputs["project"]["get
                     <DialogHeader>
                         <DialogTitle>{issue.gist}</DialogTitle>
                         <DialogDescription>{issue.createdAt.toLocaleTimeString()}</DialogDescription>
-                        <p className="text-gray-600">{issue.headline}</p>
-                        <blockquote className="mt-2 border-l-4 border-gray-300 bg-gray-50 pl-4 py-2 text-gray-600">
-                            <span className="text-sm text-gray-600">
+                        <p className="text-muted-foreground">{issue.headline}</p>
+                        <blockquote className="mt-2 border-l-4 border-border bg-muted pl-4 py-2 text-muted-foreground">
+                            <span className="text-sm text-muted-foreground">
                                 {issue.start} - {issue.end}
                             </span>
-                            <p className="text-gray-900 font-medium italic leading-relaxed">{issue.summary}</p>
+                            <p className="text-foreground font-medium italic leading-relaxed">{issue.summary}</p>
                         </blockquote>
                     </DialogHeader>
                 </DialogContent>
@@ -92,7 +92,7 @@ function IssueCard({ issue }: { issue: NonNullable<RouterOutputs["project"]["get
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Button className="cursor-pointer bg-blue-600 hover:bg-blue-700" onClick={() => setOpen(true)}>
+                    <Button className="cursor-pointer text-white bg-blue-600 hover:bg-blue-700" onClick={() => setOpen(true)}>
                         View Details
                     </Button>
                 </CardContent>

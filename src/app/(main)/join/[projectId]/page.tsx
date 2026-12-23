@@ -18,11 +18,11 @@ const CenterCard = ({
   description?: string
   action?: React.ReactNode
 }) => (
-  <div className="min-h-screen flex items-center justify-center bg-neutral-50 px-4">
-    <div className="w-full max-w-md bg-white border border-neutral-200 rounded-xl shadow-sm p-8 text-center space-y-4">
-      <h1 className="text-lg font-semibold text-neutral-900">{title}</h1>
+  <div className="min-h-screen flex items-center justify-center bg-background px-4">
+    <div className="w-full max-w-md bg-card border rounded-xl shadow-sm p-8 text-center space-y-4">
+      <h1 className="text-lg font-semibold text-foreground">{title}</h1>
       {description && (
-        <p className="text-sm text-neutral-500">{description}</p>
+        <p className="text-sm text-muted-foreground">{description}</p>
       )}
       {action}
     </div>
@@ -58,7 +58,7 @@ const JoinPage = async ({ params }: Props) => {
           action={
             <a
               href="/dashboard"
-              className="inline-block mt-2 px-4 py-2 text-sm font-medium text-white bg-neutral-900 rounded-md hover:bg-neutral-800 transition"
+              className="inline-block mt-2 px-4 py-2 text-sm font-medium text-primary-foreground bg-primary rounded-md hover:bg-primary/90 transition"
             >
               Go to dashboard
             </a>
@@ -82,7 +82,7 @@ const JoinPage = async ({ params }: Props) => {
           action={
             <a
               href="/dashboard"
-              className="inline-block mt-2 px-4 py-2 text-sm font-medium text-white bg-neutral-900 rounded-md hover:bg-neutral-800 transition"
+              className="inline-block mt-2 px-4 py-2 text-sm font-medium text-primary-foreground bg-primary rounded-md hover:bg-primary/90 transition"
             >
               Go to dashboard
             </a>
@@ -101,7 +101,7 @@ const JoinPage = async ({ params }: Props) => {
         action={
           <a
             href="/dashboard"
-            className="inline-block mt-2 px-4 py-2 text-sm font-medium text-white bg-neutral-900 rounded-md hover:bg-neutral-800 transition"
+            className="inline-block mt-2 px-4 py-2 text-sm font-medium text-primary-foreground bg-primary rounded-md hover:bg-primary/90 transition"
           >
             Go to dashboard
           </a>

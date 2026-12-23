@@ -32,7 +32,7 @@ const InviteButton = () => {
                 <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
-                            <UserPlus className="h-5 w-5 text-indigo-600" />
+                            <UserPlus className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
                             Invite Members
                         </DialogTitle>
                         <DialogDescription className="text-sm text-muted-foreground pt-1">
@@ -46,27 +46,27 @@ const InviteButton = () => {
                                 Link
                             </label>
                             <div className="relative">
-                                <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                                <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                 <Input
                                     id="link"
                                     value={inviteLink}
                                     readOnly
-                                    className="pl-9 bg-gray-50/50 border-gray-200 focus-visible:ring-indigo-500"
+                                    className="pl-9 bg-muted/50 border-input focus-visible:ring-indigo-500"
                                 />
                             </div>
                         </div>
                         <Button
                             type="submit"
                             size="sm"
-                            className="px-3 bg-indigo-600 hover:bg-indigo-700 cursor-pointer"
+                            className="px-3 text-white bg-indigo-600 hover:bg-indigo-700 cursor-pointer"
                             onClick={copyToClipboard}
                         >
                             <span className="sr-only">Copy</span>
                             <Copy className="h-4 w-4 cursor-pointer" />
                         </Button>
                     </div>
-                    <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-100">
-                        <p className="text-[12px] text-blue-700 leading-tight">
+                    <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-500/10 rounded-lg border border-blue-100 dark:border-blue-500/25">
+                        <p className="text-[12px] text-blue-700 dark:text-blue-300 leading-tight">
                             <strong>Note:</strong> Anyone with this link will be able to join your project. Keep it secure.
                         </p>
                     </div>

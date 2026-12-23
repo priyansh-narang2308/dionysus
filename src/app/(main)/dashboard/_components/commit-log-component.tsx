@@ -82,7 +82,7 @@ const CommitLogComponent = () => {
             </div>
 
             <ul className="relative space-y-10">
-                <div className="absolute left-[19px] top-6 bottom-0 w-px bg-border group-hover:bg-blue-200 transition-colors" />
+                <div className="absolute left-[19px] top-6 bottom-0 w-px bg-border group-hover:bg-blue-200 dark:group-hover:bg-blue-500/40 transition-colors" />
 
                 {commits.map((commit) => (
                     <li key={commit.id} className="relative group">
@@ -98,7 +98,7 @@ const CommitLogComponent = () => {
                                             className="size-10 object-cover"
                                         />
                                     ) : (
-                                        <div className="size-10 bg-blue-100 flex items-center justify-center text-blue-600">
+                                        <div className="size-10 bg-blue-100 dark:bg-blue-500/15 flex items-center justify-center text-blue-600 dark:text-blue-400">
                                             <User className="size-5" />
                                         </div>
                                     )}
@@ -140,7 +140,7 @@ const CommitLogComponent = () => {
                                                 </div>
                                             </div>
                                         ) : (
-                                            <div className="flex items-center gap-2 text-sm text-black/70 px-1 opacity-70">
+                                            <div className="flex items-center gap-2 text-sm text-foreground/70 px-1 opacity-70">
                                                 <Sparkles className="size-3 text-blue-400" />
                                                 AI analysis not available for this commit
                                             </div>

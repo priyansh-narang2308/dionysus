@@ -58,7 +58,7 @@ const QuestionAndAnswer = () => {
                             key={question.id}
                             onClick={() => setQuestionIndex(index)}
                         >
-                            <div className="flex items-center gap-4 bg-white rounded-lg p-4 shadow-border hover:bg-gray-50 transition cursor-pointer">
+                            <div className="flex items-center gap-4 bg-card rounded-lg p-4 shadow-border hover:bg-accent/50 transition cursor-pointer">
                                 <Image
                                     className="rounded-full"
                                     width={30}
@@ -68,14 +68,14 @@ const QuestionAndAnswer = () => {
                                 />
                                 <div className="text-left flex flex-col flex-1 min-w-0">
                                     <div className="flex items-center gap-2">
-                                        <p className="text-gray-700 line-clamp-1 text-lg font-medium">
+                                        <p className="text-foreground line-clamp-1 text-lg font-medium">
                                             {question.question}
                                         </p>
-                                        <span className="text-xs text-gray-400 whitespace-nowrap">
+                                        <span className="text-xs text-muted-foreground whitespace-nowrap">
                                             {new Date(question.createdAt).toLocaleDateString()}
                                         </span>
                                     </div>
-                                    <p className="text-sm text-gray-500 line-clamp-1">
+                                    <p className="text-sm text-muted-foreground line-clamp-1">
                                         {question.answer}
                                     </p>
                                 </div>
@@ -93,7 +93,7 @@ const QuestionAndAnswer = () => {
                             {question.question}
                         </SheetTitle>
                         <div className="mt-4">
-                            <MDEditor.Markdown source={question.answer} />
+                            <MDEditor.Markdown className="bg-transparent!" source={question.answer} />
                         </div>
                         <div className="mt-6">
                             <CodeReference

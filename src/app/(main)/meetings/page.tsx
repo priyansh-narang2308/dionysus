@@ -7,7 +7,15 @@ import MeetingCard from '../dashboard/_components/meeting-card'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Eye, Trash2, Loader2 } from 'lucide-react'
+import {
+    Empty,
+    EmptyContent,
+    EmptyDescription,
+    EmptyHeader,
+    EmptyMedia,
+    EmptyTitle,
+} from '@/components/ui/empty'
+import { AudioLines, Eye, Loader2, Plus, Trash2 } from 'lucide-react'
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -20,8 +28,24 @@ import {
 } from "@/components/ui/alert-dialog"
 import { toast } from 'sonner'
 
+const EmptyMeetings = ({ description, children }: {
+    description: string
+    children?: React.ReactNode
+}) => (
+    <Empty className="mt-4 border py-14">
+        <EmptyHeader>
+            <EmptyMedia className="size-14 rounded-2xl bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+                <AudioLines className="size-7" />
+            </EmptyMedia>
+            <EmptyTitle className="font-semibold">No meetings yet</EmptyTitle>
+            <EmptyDescription>{description}</EmptyDescription>
+        </EmptyHeader>
+        {children && <EmptyContent>{children}</EmptyContent>}
+    </Empty>
+)
+
 const MeetingsPage = () => {
-    const { projectId } = useProject()
+    const { projectId, projects } = useProject()
     const utils = api.useUtils()
     const [deletingId, setDeletingId] = useState<string | null>(null)
 
@@ -49,42 +73,31 @@ const MeetingsPage = () => {
 
             <h1 className='text-2xl mt-3 font-semibold'>Meetings</h1>
 
-            {isLoading && (
+            {(isLoading || !projects) && (
                 <div className="flex flex-col items-center justify-center py-16">
-                    <Loader2 className="animate-spin h-8 w-8 text-gray-400 mb-4" />
-                    <p className="text-lg text-gray-500 font-medium">
+                    <Loader2 className="animate-spin h-8 w-8 text-muted-foreground mb-4" />
+                    <p className="text-lg text-muted-foreground font-medium">
                         Loading meetings...
                     </p>
                 </div>
             )}
 
-            {!isLoading && meetings?.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-16">
-                    <div className="bg-gray-100 rounded-full p-4 mb-4">
-                        <svg
-                            className="w-6 h-6 text-gray-400"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                d="M8 7V3m8 4V3m-9 8h10m-13 9h16a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v11a2 2 0 002 2z"
-                            />
-                        </svg>
-                    </div>
-                    <p className="text-lg font-semibold text-gray-700 mb-1">
-                        No meetings yet
-                    </p>
-                    <p className="text-md text-gray-500 text-center max-w-xs">
-                        Upload your first meeting to get started. Your meetings will appear here.
-                    </p>
-                </div>
+            {projects?.length === 0 && (
+                <EmptyMeetings description="Meetings belong to a project. Create one first, then upload a recording and it will appear here.">
+                    <Button asChild className="bg-blue-600 text-white hover:bg-blue-700">
+                        <Link href="/create-project">
+                            <Plus className="size-4" />
+                            Create project
+                        </Link>
+                    </Button>
+                </EmptyMeetings>
             )}
 
-            <ul className='divide-y divide-gray-200'>
+            {meetings?.length === 0 && (
+                <EmptyMeetings description="Upload a recording above and it will appear here, split into chapters with a summary of each." />
+            )}
+
+            <ul className='divide-y divide-border'>
                 {meetings?.map((meeting) => (
                     <li key={meeting.id} className='flex items-center justify-between py-5 gap-x-6'>
                         <div>
@@ -95,17 +108,17 @@ const MeetingsPage = () => {
                                     </Link>
 
                                     {meeting.status === "PROCESSING" && (
-                                        <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-200">
+                                        <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300 dark:border-yellow-500/30">
                                             Processing...
                                         </Badge>
                                     )}
                                     {meeting.status === "COMPLETED" && (
-                                        <Badge variant="outline" className="bg-green-100 text-green-800 border-green-200">
+                                        <Badge variant="outline" className="bg-green-100 text-green-800 border-green-200 dark:bg-green-500/15 dark:text-green-300 dark:border-green-500/30">
                                             Completed
                                         </Badge>
                                     )}
                                     {meeting.status === "FAILED" && (
-                                        <Badge variant="outline" className="bg-red-100 text-red-800 border-red-200">
+                                        <Badge variant="outline" className="bg-red-100 text-red-800 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/30">
                                             Failed
                                         </Badge>
                                     )}
@@ -113,7 +126,7 @@ const MeetingsPage = () => {
                                 </div>
                             </div>
 
-                            <div className='flex items-center text-xs text-gray-500 gap-x-2'>
+                            <div className='flex items-center text-xs text-muted-foreground gap-x-2'>
                                 <p className='whitespace-nowrap'>{meeting.createdAt.toLocaleString()}</p>
                                 <p className='truncate'>{meeting.issues.length} issues</p>
                             </div>

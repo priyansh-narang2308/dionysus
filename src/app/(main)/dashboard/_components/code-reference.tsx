@@ -24,9 +24,9 @@ const CodeReference = ({ filesReferences }: Props) => {
     return (
         <div className="max-w-[70vw]">
             <Tabs value={tab} onValueChange={(value) => setTab(value)}>
-                <div className="overflow-scroll flex gap-2 bg-red-200 p-1 rounded-md">
+                <div className="overflow-scroll flex gap-2 bg-red-200 dark:bg-background p-1 rounded-md">
                     {filesReferences.map((file) => (
-                        <Button key={file.fileName} onClick={()=>setTab(file.fileName )} value={file.fileName} className={cn("px-3 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap text-muted-foreground hover: bg-muted", { "bg-primary text-popover-foreground": tab === file.fileName })}>
+                        <Button key={file.fileName} onClick={()=>setTab(file.fileName )} value={file.fileName} className={cn("px-3 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap text-muted-foreground hover: bg-muted", { "bg-primary text-primary-foreground": tab === file.fileName })}>
                             {file.fileName}
                         </Button>
                     ))}

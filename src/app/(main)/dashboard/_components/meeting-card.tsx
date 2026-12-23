@@ -126,8 +126,8 @@ const MeetingCard = () => {
         duration-200
         cursor-pointer
         hover:border-blue-500/60
-        hover:bg-blue-50/30
-        ${isDragActive ? "border-blue-500 bg-blue-50 scale-[1.01]" : ""}
+        hover:bg-blue-50/30 dark:hover:bg-blue-500/5
+        ${isDragActive ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10 dark:bg-blue-500/10 scale-[1.01]" : ""}
       `}
     >
       <input {...getInputProps()} />
@@ -139,17 +139,17 @@ const MeetingCard = () => {
             styles={buildStyles({
               pathColor: "#2563eb",
               textColor: "#2563eb",
-              trailColor: "#e5e7eb",
+              trailColor: "var(--border)",
               strokeLinecap: "round",
               pathTransitionDuration: 0.3,
             })}
           />
         ) : (
-          <div className="flex items-center justify-center w-24 h-24 rounded-full bg-blue-100">
+          <div className="flex items-center justify-center w-24 h-24 rounded-full bg-blue-100 dark:bg-blue-500/15">
             {fileName ? (
-              <FileAudio className="h-10 w-10 text-blue-600 animate-pulse" />
+              <FileAudio className="h-10 w-10 text-blue-600 dark:text-blue-400 animate-pulse" />
             ) : (
-              <PresentationIcon className="h-10 w-10 text-blue-600 animate-bounce" />
+              <PresentationIcon className="h-10 w-10 text-blue-600 dark:text-blue-400 animate-bounce" />
             )}
           </div>
         )}
@@ -170,7 +170,7 @@ const MeetingCard = () => {
         <Button
           type="button"
           variant="default"
-          className="gap-2 bg-blue-600 cursor-pointer hover:bg-blue-700"
+          className="gap-2 bg-blue-600 text-white cursor-pointer hover:bg-blue-700"
         >
           <Upload className="h-4 w-4" />
           Select Audio File

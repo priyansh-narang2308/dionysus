@@ -19,16 +19,16 @@ const Dashboard = () => {
             <div className="flex flex-col items-center justify-center min-h-[70vh] px-4 animate-in fade-in slide-in-from-bottom-4 duration-1000">
                 <div className="relative mb-8 group">
                     <div className="absolute inset-0 bg-blue-500/20 blur-3xl rounded-full group-hover:bg-blue-500/30 transition-all duration-500" />
-                    <div className="relative bg-white border border-blue-100 p-8 rounded-3xl shadow-2xl shadow-blue-100 flex items-center justify-center transition-transform duration-500 group-hover:scale-110">
-                        <FolderPlus className="size-16 text-blue-600 stroke-[1.5]" />
+                    <div className="relative bg-card border border-blue-100 dark:border-blue-500/25 p-8 rounded-3xl shadow-2xl shadow-blue-100 dark:shadow-blue-950 flex items-center justify-center transition-transform duration-500 group-hover:scale-110">
+                        <FolderPlus className="size-16 text-blue-600 dark:text-blue-400 stroke-[1.5]" />
                     </div>
                 </div>
 
                 <div className="text-center space-y-3 max-w-md">
-                    <h2 className="text-3xl font-semibold text-slate-900 tracking-tight">
+                    <h2 className="text-3xl font-semibold text-foreground tracking-tight">
                         No projects yet
                     </h2>
-                    <p className="text-slate-500 text-lg font-medium leading-relaxed">
+                    <p className="text-muted-foreground text-lg font-medium leading-relaxed">
                         Connect your first repository to start analyzing your code and tracking commits.
                     </p>
                 </div>
@@ -37,7 +37,7 @@ const Dashboard = () => {
                     <Link href="/create-project">
                         <Button
                             size="lg"
-                            className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-6 rounded-2xl text-lg font-semibold shadow-xl shadow-blue-200 hover:shadow-blue-300 transition-all cursor-pointer active:scale-95 flex items-center gap-3 group"
+                            className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-6 rounded-2xl text-lg font-semibold shadow-xl shadow-blue-200 hover:shadow-blue-300 dark:shadow-blue-950 dark:hover:shadow-blue-900 transition-all cursor-pointer active:scale-95 flex items-center gap-3 group"
                         >
                             Create your first project
                             <ArrowRight className="size-5 group-hover:translate-x-1 transition-transform" />
@@ -96,7 +96,7 @@ const Dashboard = () => {
         inline-flex items-center gap-1
         text-sm font-semibold
         text-blue-500
-        hover:text-blue-600
+        hover:text-blue-600 dark:hover:text-blue-400
         hover:underline
         transition
         whitespace-nowrap  cursor-pointer

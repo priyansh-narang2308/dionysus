@@ -5,6 +5,7 @@ import { Poppins } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 
 import { TRPCReactProvider } from "@/trpc/react";
+import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
@@ -22,10 +23,16 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <ClerkProvider>
-      <html lang="en" className={`${poppins.className}`}>
+      <html
+        lang="en"
+        className={`${poppins.className}`}
+        suppressHydrationWarning
+      >
         <body suppressHydrationWarning>
-          <TRPCReactProvider>{children}</TRPCReactProvider>
-          <Toaster richColors position="bottom-right" />
+          <ThemeProvider>
+            <TRPCReactProvider>{children}</TRPCReactProvider>
+            <Toaster richColors position="bottom-right" />
+          </ThemeProvider>
         </body>
       </html>
     </ClerkProvider>

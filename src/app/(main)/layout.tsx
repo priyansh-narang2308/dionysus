@@ -1,8 +1,10 @@
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { UserButton } from "@clerk/nextjs"
 import { auth } from "@clerk/nextjs/server"
+import { shadcn } from "@clerk/themes"
 import { redirect } from "next/navigation"
 import { ensureUser } from "@/server/lib/users"
+import { ThemeToggle } from "@/components/theme-toggle"
 import AppSidebar from "./app-sidebar"
 
 
@@ -23,7 +25,8 @@ const MainProtectedLayout = async ({
                         <SidebarTrigger />
                     </div>
                     <div className="ml-auto"></div>
-                    <UserButton />
+                    <ThemeToggle />
+                    <UserButton appearance={{ baseTheme: shadcn }} userProfileProps={{ appearance: { baseTheme: shadcn } }} />
                 </div>
 
 

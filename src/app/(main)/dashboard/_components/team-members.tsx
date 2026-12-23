@@ -49,7 +49,7 @@ export default function TeamMembers() {
 
     return (
         <div className="flex items-center gap-3">
-            <span className="text-sm font-medium text-neutral-500">
+            <span className="text-sm font-medium text-muted-foreground">
                 Members:
             </span>
 
@@ -88,7 +88,7 @@ export default function TeamMembers() {
                                             translateX,
                                             rotate,
                                         }}
-                                        className="absolute -top-16 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-neutral-900 px-4 py-2 text-xs shadow-xl"
+                                        className="absolute -top-16 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-neutral-900 dark:border dark:bg-popover px-4 py-2 text-xs shadow-xl"
                                     >
                                         <div className="text-sm font-semibold text-white">
                                             {name}
@@ -110,11 +110,11 @@ export default function TeamMembers() {
                                     className="
                     h-10 w-10
                     rounded-full
-                    border-2 border-white
+                    border-2 border-sidebar
                     object-cover
                     shadow-sm
                     cursor-pointer
-                    bg-white
+                    bg-muted
                   "
                                 />
                             </motion.div>
@@ -123,7 +123,7 @@ export default function TeamMembers() {
                 })}
 
                 {extraCount > 0 && (
-                    <div className="-ml-3 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-neutral-200 text-xs font-semibold text-neutral-700">
+                    <div className="-ml-3 flex h-10 w-10 items-center justify-center rounded-full border-2 border-sidebar bg-muted text-xs font-semibold text-foreground">
                         +{extraCount}
                     </div>
                 )}
