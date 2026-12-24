@@ -16,33 +16,21 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { ArchiveProjectDialog } from "@/components/archive-project-dialog";
 import useProject from "@/hooks/use-project";
 import { LogoMark } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import {
+  Archive,
   BotIcon,
   CreditCard,
   LayoutDashboardIcon,
-  Loader2,
   Plus,
   Presentation,
-  Trash2,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { api } from "@/trpc/react";
-import { toast } from "sonner";
 import { useState } from "react";
 
 const items = [
@@ -81,32 +69,11 @@ const AppSidebar = () => {
   const open = expanded || isMobile;
   const { projects, projectId, setProjectId } = useProject();
 
-  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(
-    null,
-  );
+  const { data: archived } = api.project.getArchivedProjects.useQuery();
 
-  const utils = api.useUtils();
-  const archiveProject = api.project.archiveProject.useMutation({
-    onSuccess: () => {
-      toast.success("Project deleted successfully");
-      setDeletingProjectId(null);
-      void utils.project.getProjects.invalidate();
-    },
-    onError: () => {
-      toast.error("Failed to delete project");
-      setDeletingProjectId(null);
-    },
-  });
-
-  const confirmDelete = (id: string) => {
-    setDeletingProjectId(id);
-    archiveProject.mutate({ projectId: id });
-    // Fallback to select another project if we just deleted the active one
-    if (id === projectId) {
-      const nextProject = projects?.find((p) => p.id !== id);
-      setProjectId(nextProject ? nextProject.id : "");
-    }
-  };
+  const [confirming, setConfirming] = useState(false);
+  // Kept after closing, so the name does not vanish while the dialog fades
+  const [toArchive, setToArchive] = useState<{ id: string; name: string }>();
 
   return (
     <Sidebar
@@ -255,56 +222,18 @@ const AppSidebar = () => {
                       {open && <span className="truncate">{project.name}</span>}
                     </SidebarMenuButton>
 
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <SidebarMenuAction
-                          showOnHover
-                          aria-label={`Delete ${project.name}`}
-                          className="text-muted-foreground peer-hover/menu-button:text-muted-foreground right-2 w-7 cursor-pointer transition-opacity peer-data-[size=default]/menu-button:top-2 hover:bg-red-600/10 hover:text-red-600 dark:hover:bg-red-500/20 dark:hover:text-red-300"
-                        >
-                          <Trash2 />
-                        </SidebarMenuAction>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>
-                            Are you absolutely sure?
-                          </AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This action cannot be undone. This will permanently
-                            delete the
-                            <span className="text-foreground font-semibold">
-                              {" "}
-                              {project.name}{" "}
-                            </span>
-                            project and archive its data.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel className="cursor-pointer">
-                            Cancel
-                          </AlertDialogCancel>
-                          <AlertDialogAction
-                            onClick={(e) => {
-                              // Stay open until the project is gone
-                              e.preventDefault();
-                              confirmDelete(project.id);
-                            }}
-                            disabled={deletingProjectId === project.id}
-                            className="cursor-pointer bg-red-600 text-white hover:bg-red-700"
-                          >
-                            {deletingProjectId === project.id ? (
-                              <>
-                                <Loader2 className="mr-2 size-4 animate-spin" />
-                                Deleting...
-                              </>
-                            ) : (
-                              "Delete Project"
-                            )}
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                    <SidebarMenuAction
+                      showOnHover
+                      aria-label={`Archive ${project.name}`}
+                      title="Archive project"
+                      onClick={() => {
+                        setToArchive(project);
+                        setConfirming(true);
+                      }}
+                      className="text-muted-foreground peer-hover/menu-button:text-muted-foreground hover:bg-foreground/10 hover:text-foreground right-2 w-7 cursor-pointer transition-opacity peer-data-[size=default]/menu-button:top-2"
+                    >
+                      <Archive />
+                    </SidebarMenuAction>
                   </SidebarMenuItem>
                 );
               })}
@@ -328,12 +257,43 @@ const AppSidebar = () => {
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+
+              {!!archived?.length && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    tooltip="Archived projects"
+                    isActive={pathname === "/archived"}
+                    className={cn(projectRow, "text-muted-foreground")}
+                  >
+                    <Link href="/archived">
+                      <span className={projectTile}>
+                        <Archive className="size-4" />
+                      </span>
+                      {open && (
+                        <>
+                          <span className="flex-1 truncate">Archived</span>
+                          <span className="px-1 text-xs tabular-nums">
+                            {archived.length}
+                          </span>
+                        </>
+                      )}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
 
       <SidebarFooter />
+
+      <ArchiveProjectDialog
+        project={toArchive}
+        open={confirming}
+        onOpenChange={setConfirming}
+      />
     </Sidebar>
   );
 };

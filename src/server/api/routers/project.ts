@@ -181,6 +181,37 @@ export const projectRouter = createTRPCRouter({
             })
         }),
 
+    getArchivedProjects: protectedProcedure.query(({ ctx }) => ctx.db.project.findMany({
+        where: {
+            deletedAt: { not: null },
+            userToProjects: { some: { userId: ctx.user.userId } }
+        },
+        select: {
+            id: true,
+            name: true,
+            deletedAt: true,
+            _count: { select: { commits: true, savedQuestions: true, meetings: true } }
+        },
+        orderBy: { deletedAt: 'desc' }
+    })),
+
+    // Not a projectProcedure, as that only finds projects that are not archived
+    restoreProject: protectedProcedure
+        .input(z.object({ projectId: z.string() }))
+        .mutation(async ({ ctx, input }) => {
+            const { count } = await ctx.db.project.updateMany({
+                where: {
+                    id: input.projectId,
+                    deletedAt: { not: null },
+                    userToProjects: { some: { userId: ctx.user.userId } }
+                },
+                data: { deletedAt: null }
+            })
+            if (count === 0) {
+                throw new TRPCError({ code: "NOT_FOUND", message: "Project not found" })
+            }
+        }),
+
     refreshCommits: projectProcedure
         .mutation(async ({ input }) => {
             const newCommits = await pullCommits(input.projectId)
