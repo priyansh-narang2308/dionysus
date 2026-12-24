@@ -97,7 +97,7 @@ const AskQuestionCard = () => {
                 }
             />
 
-            <Card className="gap-4 shadow-none lg:col-span-3">
+            <Card className="gap-4 shadow-none lg:col-span-3 compact:gap-3 compact:py-4">
                 <CardHeader className="gap-1">
                     <CardTitle className="text-lg leading-snug tracking-tight">
                         Ask about your code
@@ -115,11 +115,11 @@ const AskQuestionCard = () => {
                             value={question}
                             onChange={(e) => setQuestion(e.target.value)}
                             placeholder="Which file should I edit to change the home page?"
-                            className="min-h-28 flex-1 resize-none"
+                            className="min-h-28 flex-1 resize-none compact:min-h-16"
                         />
 
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-wrap gap-2 compact:hidden">
                                 {STARTERS.map((starter) => (
                                     <button
                                         key={starter}

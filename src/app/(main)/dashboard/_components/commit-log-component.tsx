@@ -44,7 +44,7 @@ const CommitLog = () => {
   });
 
   return (
-    <section>
+    <section className="pinned:flex pinned:min-h-0 pinned:flex-1 pinned:flex-col">
       <div className="mb-3 flex items-center justify-between gap-4">
         <h2 className="text-lg font-semibold tracking-tight">
           Commits
@@ -72,7 +72,7 @@ const CommitLog = () => {
         <div
           role="status"
           aria-label="Loading commits"
-          className="bg-card divide-y rounded-xl border"
+          className="bg-card pinned:min-h-0 pinned:overflow-hidden divide-y rounded-xl border"
         >
           {[0, 1, 2].map((row) => (
             <div key={row} className="flex gap-4 p-5">
@@ -99,7 +99,7 @@ const CommitLog = () => {
           </EmptyHeader>
         </Empty>
       ) : (
-        <ol className="bg-card divide-y rounded-xl border">
+        <ol className="bg-card hide-scrollbars pinned:min-h-0 pinned:overflow-y-auto pinned:overscroll-contain divide-y rounded-xl border">
           {visible?.map((commit) => {
             const date = new Date(commit.commitDate);
             return (

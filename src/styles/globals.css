@@ -4,6 +4,10 @@
 @import "@clerk/themes/shadcn.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Screens with room to keep the top of the dashboard in place while the commits scroll */
+@custom-variant pinned (@media (min-width: 64rem) and (min-height: 43rem));
+/* The shorter of those screens, where the top is more compact to leave room for the commits */
+@custom-variant compact (@media (min-width: 64rem) and (min-height: 43rem) and (max-height: 56rem));
 
 @theme {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif,

@@ -114,7 +114,7 @@ const MeetingCard = () => {
     <Card
       {...getRootProps()}
       className={cn(
-        "cursor-pointer items-center justify-center gap-4 border-dashed border-muted-foreground/40 p-6 text-center shadow-none transition-colors hover:border-blue-500/60 lg:col-span-2",
+        "cursor-pointer items-center justify-center gap-4 border-dashed border-muted-foreground/40 p-6 compact:gap-3 compact:py-4 text-center shadow-none transition-colors hover:border-blue-500/60 lg:col-span-2",
         isDragActive && "border-blue-500 bg-blue-50 dark:bg-blue-500/10",
       )}
     >
@@ -135,7 +135,7 @@ const MeetingCard = () => {
           />
         </div>
       ) : (
-        <div className="flex size-12 items-center justify-center rounded-2xl bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+        <div className="flex size-12 compact:hidden items-center justify-center rounded-2xl bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
           <AudioLines className="size-6" />
         </div>
       )}

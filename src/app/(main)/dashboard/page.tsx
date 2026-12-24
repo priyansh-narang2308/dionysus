@@ -60,7 +60,7 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="space-y-8 md:p-2">
+    <div className="pinned:flex pinned:h-full pinned:flex-col pinned:gap-6 pinned:space-y-0 space-y-8 md:p-2">
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-semibold tracking-tight">
