@@ -45,8 +45,8 @@
 <circle cx="52" cy="294" r="13" class="sy"/>
 <text x="52" y="299" class="w" text-anchor="middle">1</text>
 <text x="74" y="299" class="h">Fetch</text>
-<text x="40" y="330" class="m">The latest 100 commits</text>
-<text x="40" y="349" class="m">of the main branch</text>
+<text x="40" y="330" class="m">The newest commits, 10</text>
+<text x="40" y="349" class="m">at a time as you scroll</text>
 <text x="40" y="386" class="ay">GitHub</text>
 <path d="M241 294H267" class="ln" />
 <rect x="270" y="264" width="214" height="142" rx="12" class="fb"/>

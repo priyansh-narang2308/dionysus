@@ -19,8 +19,8 @@ Dionysus reads a GitHub repository, explains every file in it, and lets your tea
 | Feature | What you get |
 | --- | --- |
 | **Ask your code** | A streamed answer, with the source files it came from shown beside it |
-| **Saved answers** | A shared Q&A page, so nobody has to ask the same thing twice |
-| **Commit summaries** | A short explanation of what changed in each of the latest 100 commits |
+| **Past questions** | Every answer is saved to a shared Q&A page, so nobody has to ask the same thing twice |
+| **Commit summaries** | A short explanation of what changed in each commit, with older ones loading as you scroll |
 | **Meeting chapters** | A headline, a summary and start and end times for every topic discussed |
 | **Team projects** | An invite link that gives teammates access to the same project |
 | **Credits** | 150 free to start, then 50 credits per US dollar through Stripe |

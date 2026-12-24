@@ -14,7 +14,6 @@ import Image from "next/image";
 import { useState } from "react";
 import { AnswerSheet } from "../dashboard/_components/answer-sheet";
 import AskQuestionCard from "../dashboard/_components/ask-question-card";
-import { type FileReference } from "../dashboard/_components/code-reference";
 
 const QuestionAndAnswer = () => {
   const [open, setOpen] = useState(false);
@@ -33,13 +32,18 @@ const QuestionAndAnswer = () => {
 
   const loading = !projects || isLoading;
   const selected = questions?.find(({ id }) => id === selectedId);
+  const { data: files, isLoading: loadingFiles } =
+    api.project.getQuestionFiles.useQuery(
+      { projectId, questionId: selectedId ?? "" },
+      { enabled: !!projectId && !!selectedId, staleTime: Infinity },
+    );
 
   return (
     <>
       <AskQuestionCard />
 
       <h1 className="mt-8 mb-3 flex items-center gap-3 text-2xl font-semibold tracking-tight">
-        Saved questions
+        Past questions
         {isFetching && !loading && (
           <Loader2
             aria-label="Updating"
@@ -63,11 +67,11 @@ const QuestionAndAnswer = () => {
               <MessageCircleQuestion className="size-7" />
             </EmptyMedia>
             <EmptyTitle className="font-semibold">
-              No saved questions yet
+              No questions yet
             </EmptyTitle>
             <EmptyDescription>
-              Ask a question about your project and save the answer to find it
-              here later.
+              Every question your team asks about this project is kept here with
+              its answer.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -115,7 +119,8 @@ const QuestionAndAnswer = () => {
           onOpenChange={setOpen}
           question={selected.question}
           answer={selected.answer}
-          files={(selected.filesReference ?? []) as FileReference[]}
+          files={files ?? []}
+          loadingFiles={loadingFiles}
         />
       )}
     </>

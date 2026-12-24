@@ -1,7 +1,8 @@
 import { AssemblyAI } from "assemblyai";
 import { z } from "zod";
 import { env } from "../env";
-import { generateText } from "./gemini-integration";
+import { Type } from "@google/genai";
+import { BULK_MODELS, generateText } from "./gemini-integration";
 
 const client = new AssemblyAI({
   apiKey: env.ASSEMBLYAI_API_KEY,
@@ -28,6 +29,21 @@ const chaptersSchema = z
   )
   .min(1);
 
+/** The same shape as chaptersSchema, in the form Gemini needs to be held to it. */
+const CHAPTERS_FORMAT = {
+  type: Type.ARRAY,
+  items: {
+    type: Type.OBJECT,
+    properties: {
+      firstSentence: { type: Type.INTEGER },
+      gist: { type: Type.STRING },
+      headline: { type: Type.STRING },
+      summary: { type: Type.STRING },
+    },
+    required: ["firstSentence", "gist", "headline", "summary"],
+  },
+};
+
 export const processMeeting = async (meetingUrl: string) => {
   const transcript = await client.transcripts.transcribe({
     audio: meetingUrl,
@@ -51,9 +67,8 @@ type Sentence = { text: string; start: number; end: number };
 // AssemblyAI no longer offers chapters, so Gemini finds where each topic starts.
 // It only picks sentence numbers: the times always come from the recording.
 const splitIntoChapters = async (sentences: Sentence[]) => {
-  const response = await generateText(
-    `Split this meeting transcript into chapters, one per topic, in order. A short meeting may have only one.
-Return a JSON array. Each item has:
+  const prompt = `Split this meeting transcript into chapters, one per topic, in order. A short meeting may have only one.
+For each chapter:
 - "firstSentence": the number of the sentence where the chapter starts. The first chapter starts at 0.
 - "gist": the topic in 2 to 5 words
 - "headline": one sentence
@@ -61,19 +76,34 @@ Return a JSON array. Each item has:
 Use only what is said in the transcript.
 
 TRANSCRIPT:
-${sentences.map((p, i) => `[${i}] ${p.text}`).join("\n")}`,
-    { responseMimeType: "application/json" },
-  );
-  if (!response) {
-    throw new Error("The AI service could not summarise this meeting");
-  }
+${sentences.map((s, i) => `[${i}] ${s.text}`).join("\n")}`;
 
+  for (const name of BULK_MODELS) {
+    const response = await generateText(prompt, {
+      models: [name],
+      // A long meeting takes a while to read
+      timeout: 60_000,
+      responseMimeType: "application/json",
+      responseSchema: CHAPTERS_FORMAT,
+    });
+    if (!response) continue;
+    try {
+      return readChapters(response, sentences);
+    } catch (error) {
+      console.error(`${name} sent chapters that could not be used:`, error);
+    }
+  }
+  throw new Error("The AI service could not summarise this meeting");
+};
+
+const readChapters = (json: string, sentences: Sentence[]) => {
   const chapters = chaptersSchema
-    .parse(JSON.parse(response))
+    .parse(JSON.parse(json))
     .filter((c) => c.firstSentence >= 0 && c.firstSentence < sentences.length)
     .sort((a, b) => a.firstSentence - b.firstSentence)
     // Two chapters cannot start at the same place
     .filter((c, i, all) => c.firstSentence !== all[i - 1]?.firstSentence);
+  if (chapters.length === 0) throw new Error("No chapter matches the transcript");
 
   return chapters.map(({ firstSentence, ...chapter }, i) => {
     const nextStart = chapters[i + 1]?.firstSentence ?? sentences.length;

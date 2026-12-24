@@ -10,7 +10,8 @@ import { readStreamableValue } from "@ai-sdk/rsc"
 
 import { AnswerSheet } from "./answer-sheet"
 import { type FileReference } from "./code-reference"
-import { Check, Loader2, Save } from "lucide-react"
+import { Check, Loader2 } from "lucide-react"
+import Link from "next/link"
 import { api } from "@/trpc/react"
 import { toast } from "sonner"
 
@@ -31,21 +32,7 @@ const AskQuestionCard = () => {
     const [asked, setAsked] = useState("")
 
     const utils = api.useUtils()
-    const saveAnswer = api.project.saveAnswer.useMutation({
-        onSuccess: async () => {
-            // Waits for the list, so the spinner lasts until the question is in it
-            await utils.project.getQuestions.invalidate()
-            toast.success("Answer saved")
-        },
-        onError: () => {
-            toast.error("Could not save the answer. Please try again.")
-        }
-    })
-
-    const onSave = () => {
-        if (!project) return
-        saveAnswer.mutate({ projectId: project.id, question: asked, answer, filesReferences })
-    }
+    const [saved, setSaved] = useState(false)
 
     const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
@@ -53,17 +40,26 @@ const AskQuestionCard = () => {
         setAnswer("")
         setFilesReferences([])
         setAsked(question)
-        saveAnswer.reset()
+        setSaved(false)
         setLoading(true)
         try {
             //fetch it from actions
-            const { output, filesReferences } = await askQuestion(question, project.id)
+            const { output, saved, filesReferences } = await askQuestion(question, project.id)
             setOpen(true)
             setFilesReferences(filesReferences)
 
             for await (const delta of readStreamableValue(output)) {
                 if (delta) {
                     setAnswer((ans) => ans + delta)
+                }
+            }
+
+            for await (const done of readStreamableValue(saved)) {
+                if (done) {
+                    setSaved(true)
+                    void utils.project.getQuestions.invalidate()
+                } else if (done === false) {
+                    toast.error("This answer could not be saved to Q&A.")
                 }
             }
         } catch (error) {
@@ -83,18 +79,14 @@ const AskQuestionCard = () => {
                 answer={answer}
                 files={filesReferences}
                 streaming={loading}
-                action={
-                    <Button
-                        disabled={loading || !answer || saveAnswer.isPending || saveAnswer.isSuccess}
-                        onClick={onSave}
-                        className="min-w-32 bg-blue-600 cursor-pointer text-white hover:bg-blue-700"
-                    >
-                        {saveAnswer.isPending
-                            ? <Loader2 className="animate-spin" />
-                            : saveAnswer.isSuccess ? <Check /> : <Save />}
-                        {saveAnswer.isPending ? "Saving" : saveAnswer.isSuccess ? "Saved" : "Save answer"}
+                action={saved && (
+                    <Button asChild variant="outline">
+                        <Link href="/question-and-answer" onClick={() => setOpen(false)}>
+                            <Check />
+                            Saved in Q&amp;A
+                        </Link>
                     </Button>
-                }
+                )}
             />
 
             <Card className="gap-4 shadow-none lg:col-span-3 compact:gap-3 compact:py-4">
@@ -118,8 +110,8 @@ const AskQuestionCard = () => {
                             className="min-h-28 flex-1 resize-none compact:min-h-16"
                         />
 
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex flex-wrap gap-2 compact:hidden">
+                        <div className="flex flex-wrap items-center justify-between gap-3 compact:flex-nowrap">
+                            <div className="hide-scrollbars flex min-w-0 flex-wrap gap-2 compact:flex-nowrap compact:overflow-x-auto">
                                 {STARTERS.map((starter) => (
                                     <button
                                         key={starter}
@@ -128,7 +120,7 @@ const AskQuestionCard = () => {
                                             setQuestion(starter)
                                             questionInput.current?.focus()
                                         }}
-                                        className="cursor-pointer rounded-full border px-3 py-1 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                        className="shrink-0 cursor-pointer rounded-full border px-3 py-1 text-xs text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                     >
                                         {starter}
                                     </button>

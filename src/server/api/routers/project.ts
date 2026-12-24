@@ -3,11 +3,19 @@ import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, projectProcedure, protectedProcedure } from "../trpc";
 import { after } from "next/server";
 import { fillMissingSummaries } from "@/lib/fill-missing-summaries";
-import { pullCommits } from "@/lib/github-fetch";
+import { COMMITS_PER_PAGE, pullCommits, pullOlderCommits } from "@/lib/github-fetch";
 import { parseGithubUrl } from "@/lib/github-url";
 import { checkCredits, indexGithubRepo } from "@/lib/github-loader-files";
 
 const lastPulled = new Map<string, number>()
+const lastReachedEnd = new Map<string, number>()
+
+/** True at most once a minute for each project. */
+const isDue = (times: Map<string, number>, projectId: string) => {
+    if (Date.now() - (times.get(projectId) ?? 0) < 60_000) return false
+    times.set(projectId, Date.now())
+    return true
+}
 
 export const projectRouter = createTRPCRouter({
     createProject: protectedProcedure
@@ -115,34 +123,52 @@ export const projectRouter = createTRPCRouter({
         })
     }),
 
+    /** The newest commits. Asking for more than are saved fetches older ones from GitHub. */
     getCommits: projectProcedure
-        .query(async ({ ctx, input }) => {
-            // The page asks often while summaries are being written. GitHub is asked once a minute.
+        .input(z.object({ take: z.number().int().min(1).max(5000).default(COMMITS_PER_PAGE) }))
+        .query(async ({ ctx, input: { projectId, take } }) => {
+            const saved = () => ctx.db.githubCommits.count({ where: { projectId } })
             let newCommits = 0
-            if (Date.now() - (lastPulled.get(input.projectId) ?? 0) > 60_000) {
-                lastPulled.set(input.projectId, Date.now())
-                newCommits = await pullCommits(input.projectId).catch((error) => {
+            let loadFailed = false
+
+            // The page asks often while summaries are being written. GitHub is asked once a minute.
+            if (isDue(lastPulled, projectId)) {
+                newCommits += await pullCommits(projectId).catch((error) => {
                     console.error("Could not fetch commits:", error)
                     return 0
                 })
             }
-            after(() => fillMissingSummaries(input.projectId, { hasNew: newCommits > 0 }))
-            const commits = await ctx.db.githubCommits.findMany({
-                where: {
-                    projectId: input.projectId
-                },
-                orderBy: {
-                    commitDate: 'desc'
+            if (await saved() < take && isDue(lastReachedEnd, projectId)) {
+                try {
+                    const older = await pullOlderCommits(projectId)
+                    newCommits += older
+                    // There may be more to fetch next time
+                    if (older > 0) lastReachedEnd.delete(projectId)
+                } catch (error) {
+                    console.error("Could not fetch older commits:", error)
+                    lastReachedEnd.delete(projectId)
+                    loadFailed = true
                 }
+            }
+            after(() => fillMissingSummaries(projectId, { hasNew: newCommits > 0 }))
+
+            const commits = await ctx.db.githubCommits.findMany({
+                where: { projectId },
+                orderBy: [{ commitDate: 'desc' }, { id: 'asc' }],
+                take
             })
-            
-            // Properly serialize the data to avoid digest errors
-            return commits.map(c => ({
-                ...c,
-                createdAt: c.createdAt.toISOString(),
-                updatedAt: c.updatedAt.toISOString(),
-                commitDate: c.commitDate.toISOString(),
-            }))
+            return {
+                // Properly serialize the data to avoid digest errors
+                commits: commits.map(c => ({
+                    ...c,
+                    createdAt: c.createdAt.toISOString(),
+                    updatedAt: c.updatedAt.toISOString(),
+                    commitDate: c.commitDate.toISOString(),
+                })),
+                // A full page may be the last one. Asking for the next one finds out.
+                hasMore: !loadFailed && commits.length === take,
+                loadFailed,
+            }
         }),
 
     archiveProject: projectProcedure
@@ -162,31 +188,6 @@ export const projectRouter = createTRPCRouter({
             return newCommits
         }),
 
-    saveAnswer: projectProcedure
-        .input(
-            z.object({
-                question: z.string(),
-                answer: z.string(),
-                filesReferences: z.array(z.object({
-                    fileName: z.string(),
-                    sourceCode: z.string(),
-                    summary: z.string()
-                })).optional()
-            })
-        )
-        .mutation(async ({ ctx, input }) => {
-            const savedQuestion = await ctx.db.saveQuestion.create({
-                data: {
-                    projectId: input.projectId,
-                    question: input.question,
-                    answer: input.answer,
-                    filesReference: input.filesReferences ?? [],
-                    userId: ctx.user.userId
-                }
-            })
-            return savedQuestion
-        }),
-
     //get the questions
     getQuestions: projectProcedure
         .query(async ({ ctx, input }) => {
@@ -194,6 +195,8 @@ export const projectRouter = createTRPCRouter({
                 where: {
                     projectId: input.projectId
                 },
+                // The code is large, so getQuestionFiles sends it for one question at a time
+                omit: { filesReference: true },
                 include: {
                     user: true
                 },
@@ -205,7 +208,6 @@ export const projectRouter = createTRPCRouter({
             // Properly serialize the data to avoid digest errors
             return questions.map(q => ({
                 ...q,
-                filesReference: q.filesReference ? (q.filesReference as unknown as { fileName: string; sourceCode: string; summary: string; }[]) : [],
                 createdAt: q.createdAt.toISOString(),
                 updatedAt: q.updatedAt.toISOString(),
                 user: q.user ? {
@@ -214,6 +216,16 @@ export const projectRouter = createTRPCRouter({
                     updatedAt: q.user.updatedAt.toISOString(),
                 } : null
             }))
+        }),
+
+    getQuestionFiles: projectProcedure
+        .input(z.object({ questionId: z.string() }))
+        .query(async ({ ctx, input }) => {
+            const question = await ctx.db.saveQuestion.findFirst({
+                where: { id: input.questionId, projectId: input.projectId },
+                select: { filesReference: true }
+            })
+            return (question?.filesReference ?? []) as { fileName: string, sourceCode: string, summary: string }[]
         }),
 
     uploadMeeting: projectProcedure.input(z.object({ meetingUrl: z.string(), name: z.string() })).mutation(async ({ ctx, input }) => {

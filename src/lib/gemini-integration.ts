@@ -22,18 +22,18 @@ export const reportModelFailure = (name: string) => {
     if (name === model) mainModelBusyUntil = Date.now() + BUSY_FOR_MS;
 }
 
-/** Returns undefined when no model could answer. */
+/** Tries again while a model is busy. Returns undefined when no model could answer. */
 export const generateText = async (
     prompt: string,
-    { models = modelsToTry(), ...config }: GenerateContentConfig & { models?: string[] } = {}
+    { models = modelsToTry(), timeout = 20_000, ...config }: GenerateContentConfig & { models?: string[], timeout?: number } = {}
 ) => {
     for (const name of models) {
         try {
-            const response = await genAI.models.generateContent({
+            const response = await withRetry(() => genAI.models.generateContent({
                 model: name,
                 contents: prompt,
-                config: { ...config, httpOptions: { timeout: 20_000 } }
-            });
+                config: { ...config, httpOptions: { timeout } }
+            }));
             if (response.text) return response.text;
         } catch (error) {
             console.error(`${name} failed:`, error instanceof Error ? error.message : error);
@@ -67,8 +67,8 @@ const withRetry = async <T>(run: () => Promise<T>, attempts = 4): Promise<T> => 
     }
 }
 
-// Files and commits are summarised in bulk, so the light model goes first: faster, and higher limits
-const BULK_MODELS = [fallbackModel, model];
+// For files, commits and meetings. The light model goes first: faster, and higher limits
+export const BULK_MODELS = [fallbackModel, model];
 
 /** Items sent in one request. The free tier limits requests far more tightly than text. */
 export const BATCH_SIZE = 8;

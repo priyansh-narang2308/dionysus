@@ -20,7 +20,9 @@ type Props = {
   files: FileReference[];
   /** True while the answer is still being written */
   streaming?: boolean;
-  /** Shown beside the question, such as a save button */
+  /** True while the files of a past question are on their way */
+  loadingFiles?: boolean;
+  /** Shown beside the question, such as a link */
   action?: React.ReactNode;
 };
 
@@ -32,6 +34,7 @@ export function AnswerSheet({
   answer,
   files,
   streaming = false,
+  loadingFiles = false,
   action,
 }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -65,10 +68,14 @@ export function AnswerSheet({
               {question}
             </SheetTitle>
             <SheetDescription className="mt-0.5 flex items-center gap-2">
-              {streaming && <Loader2 className="size-3.5 animate-spin" />}
+              {(streaming || loadingFiles) && (
+                <Loader2 className="size-3.5 animate-spin" />
+              )}
               {streaming
                 ? "Writing the answer"
-                : `Based on ${files.length} ${files.length === 1 ? "file" : "files"} from your project`}
+                : loadingFiles
+                  ? "Loading the files"
+                  : `Based on ${files.length} ${files.length === 1 ? "file" : "files"} from your project`}
             </SheetDescription>
           </div>
           {action}

@@ -8,8 +8,8 @@ const createOctokit = (githubToken?: string) => new Octokit({
     auth: resolveGithubToken(githubToken),
 });
 
-/** The most GitHub returns in one request. Older commits are left out. */
-const MAX_COMMITS = 100;
+/** Commits are fetched and shown this many at a time. */
+export const COMMITS_PER_PAGE = 10;
 
 type ResponseType = {
     commitHash: string;
@@ -19,20 +19,17 @@ type ResponseType = {
     commitDate: string;
 }
 
-export const getCommitHashes = async (githubUrl: string, githubToken?: string): Promise<ResponseType[]> => {
+const getCommitPage = async (githubUrl: string, page: number, githubToken?: string): Promise<ResponseType[]> => {
     const { owner, repo } = parseGithubUrl(githubUrl)
 
     const { data } = await createOctokit(githubToken).rest.repos.listCommits({
         owner,
         repo,
-        per_page: MAX_COMMITS,
+        per_page: COMMITS_PER_PAGE,
+        page,
     });
 
-    const sortedCommits = data.sort((a, b) => {
-        return new Date(b.commit.author?.date ?? "").getTime() - new Date(a.commit.author?.date ?? "").getTime();
-    });
-
-    return sortedCommits.map((commit) => ({
+    return data.map((commit) => ({
         commitHash: commit.sha,
         commitMessage: commit.commit.message ?? "",
         commitAuthorName: commit.commit?.author?.name ?? "",
@@ -41,11 +38,9 @@ export const getCommitHashes = async (githubUrl: string, githubToken?: string): 
     }));
 }
 
-/** Saves the commits that are new and returns how many. fillMissingCommitSummaries writes their summaries. */
-export const pullCommits = async (projectId: string, githubToken?: string) => {
-    const { githubUrl } = await fetchProjectGithubUrl(projectId)
-    const commits = await getCommitHashes(githubUrl, githubToken)
-
+/** Saves one page from GitHub. fillMissingCommitSummaries writes the summaries. */
+const savePage = async (projectId: string, githubUrl: string, page: number, githubToken?: string) => {
+    const commits = await getCommitPage(githubUrl, page, githubToken)
     const { count } = await db.githubCommits.createMany({
         skipDuplicates: true, // already saved
         data: commits.map((commit) => ({
@@ -55,7 +50,40 @@ export const pullCommits = async (projectId: string, githubToken?: string) => {
             commitSummary: ""
         }))
     })
-    return count
+    return { found: commits.length, added: count }
+}
+
+const MAX_PAGES = 10;
+
+/** Saves the newest commits and returns how many were new. A new project starts with one page. */
+export const pullCommits = async (projectId: string, githubToken?: string) => {
+    const { githubUrl } = await fetchProjectGithubUrl(projectId)
+    const isFirstTime = await db.githubCommits.count({ where: { projectId } }) === 0
+    // A private repository's token is not kept, so its older commits can only be fetched now
+    const pages = isFirstTime && !githubToken ? 1 : MAX_PAGES
+
+    let total = 0
+    for (let page = 1; page <= pages; page++) {
+        const { found, added } = await savePage(projectId, githubUrl, page, githubToken)
+        total += added
+        // Reached the end, or the commits saved last time
+        if (found < COMMITS_PER_PAGE || added < found) break
+    }
+    return total
+}
+
+/** Saves the next page of older commits and returns how many were added. Zero means there are no more. */
+export const pullOlderCommits = async (projectId: string) => {
+    const { githubUrl } = await fetchProjectGithubUrl(projectId)
+    const saved = await db.githubCommits.count({ where: { projectId } })
+    const firstPage = Math.floor(saved / COMMITS_PER_PAGE) + 1
+
+    // Commits pushed since the last visit move the rest down, so a page can be one that is already saved
+    for (let page = firstPage; page < firstPage + MAX_PAGES; page++) {
+        const { found, added } = await savePage(projectId, githubUrl, page)
+        if (added > 0 || found < COMMITS_PER_PAGE) return added
+    }
+    return 0
 }
 
 /** One summary for each commit, in the same order. Undefined when it could not be written. */

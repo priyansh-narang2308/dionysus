@@ -10,6 +10,8 @@ import { api } from "@/trpc/react";
 import {
   ArrowRight,
   CircleAlert,
+  Eye,
+  EyeOff,
   Github,
   KeyRound,
   Loader2,
@@ -80,6 +82,7 @@ const CreateNewProject = () => {
     });
   const { errors, dirtyFields } = formState;
   const [showToken, setShowToken] = useState(false);
+  const [revealToken, setRevealToken] = useState(false);
 
   const createProject = api.project.createProject.useMutation();
   const checkCredits = api.project.checkCredits.useMutation();
@@ -214,16 +217,35 @@ const CreateNewProject = () => {
                 label="GitHub access token"
                 hint="Only needed for private repositories. It must be able to read the repository, and we don't save it."
               >
-                <Input
-                  id="githubToken"
-                  type="password"
-                  autoComplete="off"
-                  autoFocus
-                  readOnly={busy}
-                  aria-describedby="githubToken-note"
-                  className={inputStyle}
-                  {...register("githubToken", { onChange: clearCheck })}
-                />
+                <div className="relative">
+                  <Input
+                    id="githubToken"
+                    type={revealToken ? "text" : "password"}
+                    autoComplete="off"
+                    spellCheck={false}
+                    autoFocus
+                    placeholder="***********"
+                    readOnly={busy}
+                    aria-describedby="githubToken-note"
+                    className={cn(inputStyle, "pr-11")}
+                    {...register("githubToken", { onChange: clearCheck })}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setRevealToken((prev) => !prev)}
+                    aria-label={
+                      revealToken ? "Hide access token" : "Show access token"
+                    }
+                    aria-pressed={revealToken}
+                    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-[3px]"
+                  >
+                    {revealToken ? (
+                      <EyeOff className="size-4" />
+                    ) : (
+                      <Eye className="size-4" />
+                    )}
+                  </button>
+                </div>
               </Field>
             ) : (
               <button

@@ -12,28 +12,61 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import useProject from "@/hooks/use-project";
 import { api } from "@/trpc/react";
+import { keepPreviousData } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
-import { GitCommitHorizontal, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { GitCommitHorizontal, Loader2, RefreshCw } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { CommitSummary } from "./commit-summary";
 
-const FIRST_SHOWN = 10;
+const PER_PAGE = 10;
+
+/** The last row of the list. Asks for more once it is scrolled into view. */
+const LoadMore = ({ onVisible }: { onVisible: () => void }) => {
+  const row = useRef<HTMLLIElement>(null);
+  const callback = useRef(onVisible);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      observer.disconnect();
+      callback.current();
+    });
+    observer.observe(row.current!);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <li
+      ref={row}
+      role="status"
+      className="text-muted-foreground flex items-center justify-center gap-2 p-5 text-sm"
+    >
+      <Loader2 className="size-4 animate-spin" />
+      Loading more commits
+    </li>
+  );
+};
 
 const CommitLog = () => {
   const { projectId, project } = useProject();
   const utils = api.useUtils();
-  const { data: commits, isLoading } = api.project.getCommits.useQuery(
-    { projectId },
-    {
-      enabled: !!projectId,
-      // Summaries are written in the background, so show them as they arrive
-      refetchInterval: ({ state }) =>
-        state.data?.some(({ commitSummary }) => !commitSummary) ? 5000 : false,
-    },
-  );
-  const [showAll, setShowAll] = useState(false);
-  const visible = showAll ? commits : commits?.slice(0, FIRST_SHOWN);
+  const [take, setTake] = useState(PER_PAGE);
+  const { data, isLoading, isError, isFetching, refetch } =
+    api.project.getCommits.useQuery(
+      { projectId, take },
+      {
+        enabled: !!projectId,
+        // Keeps the list on screen while the next page loads
+        placeholderData: keepPreviousData,
+        // Summaries are written in the background, so show them as they arrive
+        refetchInterval: ({ state }) =>
+          state.data?.commits.some(({ commitSummary }) => !commitSummary)
+            ? 5000
+            : false,
+      },
+    );
+  const commits = data?.commits;
 
   const refreshCommits = api.project.refreshCommits.useMutation({
     // Waits for the list, so the icon spins until the new commits are in it
@@ -46,14 +79,7 @@ const CommitLog = () => {
   return (
     <section className="pinned:flex pinned:min-h-0 pinned:flex-1 pinned:flex-col">
       <div className="mb-3 flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold tracking-tight">
-          Commits
-          {!!commits?.length && (
-            <span className="text-muted-foreground ml-2 text-sm font-normal tabular-nums">
-              {commits.length}
-            </span>
-          )}
-        </h2>
+        <h2 className="text-lg font-semibold tracking-tight">Commits</h2>
         <Button
           variant="ghost"
           size="sm"
@@ -85,6 +111,21 @@ const CommitLog = () => {
             </div>
           ))}
         </div>
+      ) : isError || (data?.loadFailed && !commits?.length) ? (
+        <div
+          role="alert"
+          className="text-muted-foreground flex flex-col items-center gap-3 rounded-xl border py-14 text-sm"
+        >
+          Could not load the commits.
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={isFetching}
+            onClick={() => refetch()}
+          >
+            Try again
+          </Button>
+        </div>
       ) : !commits?.length ? (
         <Empty className="border py-14">
           <EmptyHeader>
@@ -100,7 +141,7 @@ const CommitLog = () => {
         </Empty>
       ) : (
         <ol className="bg-card hide-scrollbars pinned:min-h-0 pinned:overflow-y-auto pinned:overscroll-contain divide-y rounded-xl border">
-          {visible?.map((commit) => {
+          {commits.map((commit) => {
             const date = new Date(commit.commitDate);
             return (
               <li key={commit.id} className="flex gap-4 p-5">
@@ -145,14 +186,23 @@ const CommitLog = () => {
               </li>
             );
           })}
-          {!showAll && commits.length > FIRST_SHOWN && (
-            <li className="p-2">
+          {data?.hasMore && (
+            <LoadMore
+              // A new row for every page, so it can ask again
+              key={commits.length}
+              onVisible={() => setTake(commits.length + PER_PAGE)}
+            />
+          )}
+          {data?.loadFailed && (
+            <li className="text-muted-foreground flex items-center justify-center gap-3 p-4 text-sm">
+              Could not load older commits.
               <Button
-                variant="ghost"
-                className="text-muted-foreground w-full"
-                onClick={() => setShowAll(true)}
+                variant="outline"
+                size="sm"
+                disabled={isFetching}
+                onClick={() => refetch()}
               >
-                Show all {commits.length} commits
+                Try again
               </Button>
             </li>
           )}

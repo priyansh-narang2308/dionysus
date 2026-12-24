@@ -21,6 +21,8 @@ export async function askQuestion(question: string, projectId: string) {
         throw new Error("Project not found")
     }
     const stream = createStreamableValue<string>("")
+    // Stays undefined when there was no answer to save
+    const saved = createStreamableValue<boolean | undefined>(undefined)
 
     const queryVector = await generateEmbedding(question)
     const vectorQuery = `[${queryVector.join(",")}]`
@@ -68,7 +70,7 @@ export async function askQuestion(question: string, projectId: string) {
         Answer in markdown syntax, with code snippets if needed. Be as detailed as possible when answering.
         `
 
-            let answered = false
+            let answer = ""
             for (const name of modelsToTry()) {
                 // Move on if the model has not started answering in time
                 const abort = new AbortController()
@@ -84,28 +86,42 @@ export async function askQuestion(question: string, projectId: string) {
                     })
                     for await (const delta of textStream) {
                         clearTimeout(timer)
-                        answered = true
+                        answer += delta
                         stream.update(delta)
                     }
                 } catch (error) {
                     // Do not mix a half-finished answer with a second one
-                    if (answered) throw error
+                    if (answer) throw error
                 } finally {
                     clearTimeout(timer)
                 }
-                if (answered) break
+                if (answer) break
                 reportModelFailure(name)
             }
-            if (!answered) {
+            if (!answer) {
                 stream.update("The AI service is busy right now. Please try again in a minute.")
+                return
             }
+            await db.saveQuestion.create({
+                data: {
+                    projectId,
+                    userId,
+                    question: question.trim(),
+                    answer,
+                    filesReference: result.map(({ fileName, sourceCode, summary }) => ({ fileName, sourceCode, summary })),
+                }
+            }).then(() => saved.update(true), (error) => {
+                console.error("Could not save the answer:", error)
+                saved.update(false)
+            })
         } catch (error) {
             console.error("Error in askQuestion stream:", error)
             stream.update("An error occurred while generating the answer.")
         } finally {
             stream.done()
+            saved.done()
         }
     })()
 
-    return { output: stream.value, filesReferences: result }
+    return { output: stream.value, saved: saved.value, filesReferences: result }
 }
